@@ -1,0 +1,52 @@
+{
+    "timezone": "UTC",
+    "penalty_variable": [
+        {
+            "class": "consumer",
+            "penalty_costs": 1000
+        },
+        {
+            "class": "storage",
+            "penalty_costs": 0.0
+        },
+        {
+            "class": "producer",
+            "penalty_costs": 100
+        }
+    ],
+    "aqotec_api":{
+        "time_sync": 15
+    },
+    "settings_plot": {
+        "plot_mpc": false,
+        "plot_mpc_save": false,
+        "plot_opt": false,
+        "plot_opt_save": false
+    },
+    "settings_mpc": {
+        "solver": "highs",
+        "delta_t": 3600,
+        "opt_horizon": 86400,
+        "time_delay": true
+    },
+    "settings_db": {
+        "db_connection": true,
+        "path_db": "../WOpS_Django"
+    },
+    "settings_path": {
+        "path_data": "../WOpS_MPC/data/",
+        "path_metadata": "../WOpS_MPC/data/metadata.json",
+        "path_input": "../WOpS_MPC/input/",
+        "path_output": "../WOpS_MPC/output/",
+        "path_demand_forecast": "../WOpS_Forecast/",
+        "path_MPC": "../WOpS_MPC/",
+        "path_data_repo": "../wops-data/",
+        "path_logging": "../logs/"
+    },
+    "weather_api":{
+        "key": "dadd7b084fc1",
+        "ise_proxy": "http://intranet.ise.fhg.de:3128",
+        "time_sync": 60
+        
+    }
+}
