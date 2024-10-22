@@ -23,6 +23,39 @@ os.chdir(current_dir) #changing the cwd back to default dir
 from apps.er_model.metadata_real import models as mr_models
 from apps.er_model.metadata_model import models as mm_models
 
+def add_new_consumer_to_network(network_name:str,  name:str, street:str, house_number:str, city:str, plz:str, lat, lon):
+    """This function adds a new consumer to the network
+
+    Args:
+        network_name (str): _description_
+        name (str): _description_
+        street (str): _description_
+        house_number (str): _description_
+        city (str): _description_
+        plz (str): _description_
+        lat (_type_): _description_
+        lon (_type_): _description_
+    """
+    db_network = mr_models.Network_real.objects.get(name=network_name)
+    
+    streetname = street
+    consumer_name = name
+    # if len(split_street) > 1:
+    # number = split_street[1].split("-")
+    db_consumer = mr_models.Consumer_real.objects.update_or_create(
+        name=consumer_name, network=db_network)[0]
+    if db_consumer.address.exists() == False:
+        try:
+            #get or create city and address
+            db_city = mr_models.City.objects.get_or_create(name=city, postal_code=plz)[0]
+            db_address = mr_models.Address.objects.get_or_create(
+                city=db_city, road=streetname, house_number = house_number, lat= lat, lon = lon)[0]
+            
+            #add adress to consumer
+            db_consumer.address.add(db_address)
+            db_consumer.save()
+        except:
+            print("Not able to add address to consumer: "+consumer_name)
 
 def example_db_queries(network_name:str):
     """
@@ -268,21 +301,35 @@ def plot_test(network_name:str):
 
 
     # Berechne den Mittelpunkt der Koordinaten
-    center_lon = sum(all_lon) / len(all_lon)
-    center_lat = sum(all_lat) / len(all_lat)
+    try:
+        center_lon = sum(all_lon) / len(all_lon)
+        center_lat = sum(all_lat) / len(all_lat)
+            # Aktiviere die Mapbox-Karte
+        fig.update_layout(
+            mapbox_style="open-street-map",
+            mapbox_zoom=15,
+            mapbox_center={"lat": center_lat, "lon": center_lon},
+            legend=dict(
+            orientation='h',
+            xanchor='center',
+            x=0.5,
+            y=-0.1  # Adjust legend position
+        ) )
+    except:
+            # Aktiviere die Mapbox-Karte
+        fig.update_layout(
+            mapbox_style="open-street-map",
+            mapbox_zoom=15,
 
-    # Aktiviere die Mapbox-Karte
-    fig.update_layout(
-        mapbox_style="open-street-map",
-        mapbox_zoom=15,
-        mapbox_center={"lat": center_lat, "lon": center_lon},
-        legend=dict(
-        orientation='h',
-        xanchor='center',
-        x=0.5,
-        y=-0.1  # Adjust legend position
-    )   
-    )
+            legend=dict(
+            orientation='h',
+            xanchor='center',
+            x=0.5,
+            y=-0.1  # Adjust legend position
+        ) 
+
+  
+        )
     fig.update_layout(
         height = 1000
     )
@@ -300,6 +347,8 @@ def plot_test(network_name:str):
     fig.show(config = config)
       
 if __name__ == "__main__":
-    example_db_queries("WeilamRhein")
-    plot_test("WeilamRhein")
+    add_new_consumer_to_network("test12345", "Test_consumer", "Heidenhofstr.", "2", "Freiburg im Breisgau", "79110",  "48.0088867", "7.8344618")
+    
+    example_db_queries("test12345")
+    plot_test("test12345")
     
