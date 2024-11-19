@@ -1,4 +1,4 @@
-[submodule "src/submodules/wops_django"]
-	path = src/submodules/wops_django
+[submodule "src/submodules/WOpS_Django"]
+	path = src/submodules/WOpS_Django
 	url = git@gitlab.cc-asp.fraunhofer.de:chr20768/WOpS_Django.git
 	branch = dev_Christian

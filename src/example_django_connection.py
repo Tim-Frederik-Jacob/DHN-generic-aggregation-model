@@ -56,7 +56,18 @@ def add_new_consumer_to_network(network_name:str,  name:str, street:str, house_n
             db_consumer.save()
         except:
             print("Not able to add address to consumer: "+consumer_name)
-
+  
+            # works with :            
+            #     nodes = mr_models.Node_real.objects.create(
+            #     network=mr_models.Network_real.objects.get(name='test12345'),  # get network
+            #     lat=,  
+            #     lon=    
+            # )  
+    db_consumer = mr_models.Consumer_real.objects.create(
+            name=consumer_name,
+        network=db_network
+    )           
+            
 def example_db_queries(network_name:str):
     """
     This function returns all the nodes of the network
@@ -347,8 +358,7 @@ def plot_test(network_name:str):
     fig.show(config = config)
       
 if __name__ == "__main__":
-    add_new_consumer_to_network("test12345", "Test_consumer", "Heidenhofstr.", "2", "Freiburg im Breisgau", "79110",  "48.0088867", "7.8344618")
-    
-    example_db_queries("test12345")
-    plot_test("test12345")
+
+    example_db_queries("WeilamRhein")
+    plot_test("WeilamRhein")
     
