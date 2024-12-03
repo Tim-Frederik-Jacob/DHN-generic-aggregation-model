@@ -36,6 +36,7 @@ def add_new_consumer_to_network(network_name:str,  name:str, street:str, house_n
         lat (_type_): _description_
         lon (_type_): _description_
     """
+    #änderung
     db_network = mr_models.Network_real.objects.get(name=network_name)
     
     streetname = street

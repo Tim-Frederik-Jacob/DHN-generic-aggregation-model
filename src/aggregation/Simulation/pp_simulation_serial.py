@@ -93,17 +93,17 @@ friction = 0.01
 alpha = 0.5
 
 #supply pipes
-pipe0 = pp.create_pipe_from_parameters(net, from_junction= j0, to_junction= j1, length_km = 0.5, diameter_m= 0.2, k_mm= friction,sections=10, alpha_w_per_m2k= alpha, text_k= t_init, name= 'supply')
-pipe1 = pp.create_pipe_from_parameters(net, from_junction= j1, to_junction= j2, length_km = 0.6, diameter_m= 0.2, k_mm= friction,sections=10, alpha_w_per_m2k= alpha, text_k= t_init, name= 'supply')
-pipe2 = pp.create_pipe_from_parameters(net, from_junction= j2, to_junction= j3, length_km = 0.7, diameter_m= 0.2, k_mm= friction,sections=10, alpha_w_per_m2k= alpha, text_k= t_init, name= 'supply')
-pipe3 = pp.create_pipe_from_parameters(net, from_junction= j3, to_junction= j4, length_km = 0.5, diameter_m= 0.2, k_mm= friction,sections=10, alpha_w_per_m2k= alpha, text_k= t_init, name= 'supply')
-pipe4 = pp.create_pipe_from_parameters(net, from_junction= j4, to_junction= j5, length_km = 0.5, diameter_m= 0.2, k_mm= friction,sections=10, alpha_w_per_m2k= alpha, text_k= t_init, name= 'supply')
+pipe0 = pp.create_pipe_from_parameters(net, from_junction= j0, to_junction= j1, length_km = 0.2, diameter_m= 0.25, k_mm= friction,sections=1, alpha_w_per_m2k= alpha, text_k= t_init, name= 'supply')
+pipe1 = pp.create_pipe_from_parameters(net, from_junction= j1, to_junction= j2, length_km = 0.1, diameter_m= 0.25, k_mm= friction,sections=1, alpha_w_per_m2k= alpha, text_k= t_init, name= 'supply')
+pipe2 = pp.create_pipe_from_parameters(net, from_junction= j2, to_junction= j3, length_km = 0.15, diameter_m= 0.25, k_mm= friction,sections=1, alpha_w_per_m2k= alpha, text_k= t_init, name= 'supply')
+pipe3 = pp.create_pipe_from_parameters(net, from_junction= j3, to_junction= j4, length_km = 0.25, diameter_m= 0.25, k_mm= friction,sections=1, alpha_w_per_m2k= alpha, text_k= t_init, name= 'supply')
+pipe4 = pp.create_pipe_from_parameters(net, from_junction= j4, to_junction= j5, length_km = 0.3, diameter_m= 0.25, k_mm= friction,sections=1, alpha_w_per_m2k= alpha, text_k= t_init, name= 'supply')
 #return pipes
-pipe5 = pp.create_pipe_from_parameters(net, from_junction= j17, to_junction= j16, length_km = 0.5, diameter_m= 0.2, k_mm= friction,sections=10, alpha_w_per_m2k= alpha, text_k= t_init, name= 'return')
-pipe6 = pp.create_pipe_from_parameters(net, from_junction= j16, to_junction= j15, length_km = 0.5, diameter_m= 0.2, k_mm= friction, sections=10,alpha_w_per_m2k= alpha, text_k= t_init, name= 'return')
-pipe7 = pp.create_pipe_from_parameters(net, from_junction= j15, to_junction= j14, length_km = 0.7, diameter_m= 0.2, k_mm= friction, sections=10,alpha_w_per_m2k= alpha, text_k= t_init, name= 'return')
-pipe8 = pp.create_pipe_from_parameters(net, from_junction= j14, to_junction= j13, length_km = 0.6, diameter_m= 0.2, k_mm= friction,sections=10, alpha_w_per_m2k= alpha, text_k= t_init, name= 'return')
-pipe9 = pp.create_pipe_from_parameters(net, from_junction= j13, to_junction= j12, length_km = 0.5, diameter_m= 0.2, k_mm= friction,sections=10, alpha_w_per_m2k= alpha, text_k= t_init, name= 'return')
+pipe5 = pp.create_pipe_from_parameters(net, from_junction= j17, to_junction= j16, length_km = 0.2, diameter_m= 0.25, k_mm= friction,sections=1, alpha_w_per_m2k= alpha, text_k= t_init, name= 'return')
+pipe6 = pp.create_pipe_from_parameters(net, from_junction= j16, to_junction= j15, length_km = 0.1, diameter_m= 0.25, k_mm= friction, sections=1,alpha_w_per_m2k= alpha, text_k= t_init, name= 'return')
+pipe7 = pp.create_pipe_from_parameters(net, from_junction= j15, to_junction= j14, length_km = 0.15, diameter_m= 0.25, k_mm= friction, sections=1,alpha_w_per_m2k= alpha, text_k= t_init, name= 'return')
+pipe8 = pp.create_pipe_from_parameters(net, from_junction= j14, to_junction= j13, length_km = 0.25, diameter_m= 0.25, k_mm= friction,sections=1, alpha_w_per_m2k= alpha, text_k= t_init, name= 'return')
+pipe9 = pp.create_pipe_from_parameters(net, from_junction= j13, to_junction= j12, length_km = 0.3, diameter_m= 0.25, k_mm= friction,sections=1, alpha_w_per_m2k= alpha, text_k= t_init, name= 'return')
 
 
 ######################################################################################################################
@@ -124,6 +124,7 @@ pp.pipeflow(net,mode= 'all')
 ##################################### Results #########################################################################
 
 result_junction = net.res_junction
+junction_geodata = net.junction_geodata
 setup_pipes=net.pipe
 result_pipes = net.res_pipe
 result_main_pump = net.res_circ_pump_pressure
@@ -171,7 +172,7 @@ result_consumer= pd.concat([df_consumers,result_consumer_hex ], axis=1)
 
 # add ID Column for nodes
 result_junction['ID'] = result_junction.index
-
+result_junction = pd.concat([result_junction, junction_geodata], axis=1)
 # Display the updated DataFrame
 #print(result_junction)
 
@@ -181,3 +182,18 @@ pipes_data = pd.concat([setup_pipes, result_pipes], axis=1)
 pipes_data.to_csv(os.path.join(common_directory, 'pipes.csv'))
 result_junction.to_csv(os.path.join(common_directory, 'nodes.csv'))
 result_consumer.to_csv(os.path.join(common_directory, 'consumer.csv'))
+
+
+
+
+
+
+
+
+
+
+
+
+
+###### simulate aggergated network  #############
+
