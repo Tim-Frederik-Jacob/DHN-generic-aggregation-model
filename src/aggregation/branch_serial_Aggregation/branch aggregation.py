@@ -8,24 +8,25 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import sympy as sp
 import os
+import sys
+
+EmpData_path= 'h:\code\ma_jacob_tim\data'
+sys.path.append(EmpData_path)
 import EmpData as ED
-import seragg  as sa
 
-load_directory = r'h:\code\ma_jacob_tim\data\inputs\simulation'
-save_directory = r'h:\code\ma_jacob_tim\data\inputs\aggregation'
 
-### 
+load_directory = r'h:\code\ma_jacob_tim\data\inputs\simulation_minimal_example'
+save_directory = r'h:\code\ma_jacob_tim\data\outputs\branch_aggregation_example'
 c_p = 4186 #J/kg·°C
 T_ambient = 273.15 + 10 #°C
-k=0.00002 #m    pipe roughness
-
 
 def Volume(d, l):
     r = d / 2
-    V = np.pi * (r ** 2) * l
+    V = np.pi * (r ** 2) * l  # Volume of the cylinder
+      # Calculate the radius from the diameter
     return V
  
-
+k=0.00002 # pipe roughness in m
 def nikuradse(Re, k, d):
     # Calculate the friction factor using the Nikuradse method
     # This uses the empirical relationship for turbulent flow
@@ -119,11 +120,11 @@ for index, row in consumer_data.iterrows():
 # nx.draw(G, position, with_labels=True, node_color='lightblue', node_size=500, font_size=10)
 # plt.show()
 
-#######################################################################################################################
-############################################                                 ##########################################
-############################################   BRANCH AGGREGATION FUNCTION   ##########################################
-############################################                                 ##########################################
-#######################################################################################################################
+############################################################################################################################
+############################################                                 ###############################################
+############################################   BRANCH AGGREGATION FUNCTION   ###############################################
+############################################                                 ###############################################
+############################################################################################################################
 
 def branch_aggregation(C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3_return,delay_1,delay_2):
     """
@@ -137,8 +138,14 @@ def branch_aggregation(C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3
     :C1_supply , C3_return: Neighbor Nodes in Main Branch 
     
     output:
-    
-    
+    :supply_edge_1_params
+    :return_edge_2_params  
+    :C1_new_params
+    :C3_new_params
+    :C1_new: C1 + apostrophe
+    :C3_new: C3 + apostrophe
+    :a_left: fraction of aggregated load added to left consumer
+    :a_right: fraction of aggregated load added to right consumer
     """
 ############################################     NEW PIPE GEOMETRY        ############################################
 
@@ -164,6 +171,7 @@ def branch_aggregation(C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3
     
     T_return_p1_return= (G[C1_supply][C2_supply]['return_temp']*G[C1_supply][C2_supply]['mdot']+G[C1_supply][C3_supply]['return_temp']*G[C1_supply][C3_supply]['mdot'])/(G[C1_supply][C2_supply]['mdot']+G[C1_supply][C3_supply]['mdot'])
     k_new_p1_return= (c_p*mdot_new_p1)/(np.pi *l_new_p1*1000*d_new_p1)*np.log((G.nodes[C2_return]['T_k']-T_ambient)/(T_return_p1_return-T_ambient))
+    
 
 ################################            NEW FRICTION FACTOR                 ###################################
     
@@ -191,7 +199,7 @@ def branch_aggregation(C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3
     f_add_p2_return=((G.nodes[C2_return]['p_bar']-G.nodes[C3_return]['p_bar'])*100000*np.pi**2*ED.rho_water(G.nodes[C2_return]['T_k'])*1000*d_new_p2**4)/(8*mdot_new_p2**2)-1000*l_new_p2/d_new_p2*f_new_p2_return
     
 
-############################################ NEW GEODATA FOR NODES  ###########################################
+###############################              NEW GEODATA FOR NODES            ###########################################
 
     x_new_supply  = (G.nodes[C1_supply]['pos'][0] + (delay_1/(delay_2-delay_1))*G.nodes[C3_supply]['pos'][0])/(delay_2/(delay_2-delay_1))
     y_new_supply  = (G.nodes[C1_supply]['pos'][1] + (delay_1/(delay_2-delay_1))*G.nodes[C3_supply]['pos'][1])/(delay_2/(delay_2-delay_1))
@@ -266,9 +274,18 @@ def serial_aggregation(C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3
     :C2_supply , C2_return: Leave Nodes (aggregated )
     :C1_supply , C3_return: Neighbor Nodes in Main Branch 
     
+        
     output:
+    :supply_edge_1_params
+    :return_edge_2_params  
+    :C1_new_params
+    :C3_new_params
+    :C1_new: C1 + apostrophe
+    :C3_new: C3 + apostrophe
+    :a_left: fraction of aggregated load added to left consumer
+    :a_right: fraction of aggregated load added to right consumer
     """
-############################################ NEW PIPE GEOMETRY ############################################  
+########################################            NEW PIPE GEOMETRY             ############################################  
     ### aggregated length
     l_new_supply = G[C1_supply][C2_supply]['length_km'] + G[C2_supply][C3_supply]['length_km']
     l_new_return = G[C2_return][C1_return]['length_km'] + G[C3_return][C2_return]['length_km']
@@ -288,7 +305,7 @@ def serial_aggregation(C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3
     mdot_new_C3 = G[C3_supply][C3_return]['mdot'] - G[C3_return][C2_return]['mdot'] + mdot_new_return
 
 
-############################################ NEW CONSUMER RERTURN_TEMP AND NEW DEMANDS ############################################
+##############################           NEW CONSUMER RERTURN_TEMP AND NEW DEMANDS            ###################################
 
     ### get all incmoing massflows and returntemperatures at C3_return###
     # Sum over 'massflow' and 'returntemp'
@@ -333,7 +350,7 @@ def serial_aggregation(C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3
     T_C1_return_new= G.nodes[C1_supply]['T_k']-Demand_C1_new/(mdot_new_C1*c_p)
 
 
-############################################ NEW HEAT TRANSMISSION COEFFICIENT ############################################
+################################             NEW HEAT TRANSMISSION COEFFICIENT              ####################################
 
 ### because of the altered outlet_temp and massflows of the remaining consumers the outlet_temp in the remaining supply and return pipes needs to be regarded.
 ### by regarding the constraint, that the temperature and pressure at the node shouldnt change , the outlet temperature needs to change . that means we need to look at all incmoing massflows to our NOdes C1_supply and C1_return 
@@ -374,7 +391,7 @@ def serial_aggregation(C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3
     T_return_supplypipe = G.nodes[C3_supply]['T_k']+(G.nodes[C3_supply]['T_k']*total_sum_mdot_C3_supply - total_sum_supply)/(mdot_new_supply)
     k_new_supply= (c_p*mdot_new_supply)/(np.pi *l_new_supply*1000*d_new_supply)*np.log((G.nodes[C1_supply]['T_k']-T_ambient)/(T_return_supplypipe-T_ambient))
 
-############################################  calculate new friction factor ############################################
+###################################            NEW FRICTION FACTOR             #############################
 
 ### to satisfy the consraint, that the pressure at the nodes shouldnt , we need to adjust the friction factor 
 ### in order to do that we need some more equations frrm fluid mechanics 
@@ -403,7 +420,7 @@ def serial_aggregation(C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3
 
 
 
-############################################ NEW EDGE PARAMETERS  ############################################
+##################################                   NEW EDGE PARAMETERS                #######################################
 
     a_left= (Demand_C1_new-G[C1_supply][C1_return]['Demand'])/G[C2_supply][C2_return]['Demand']
     a_right= (Demand_C3_new-G[C3_supply][C3_return]['Demand'])/G[C2_supply][C2_return]['Demand']
@@ -459,11 +476,12 @@ def serial_aggregation(C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3
 ###########################################################################################################################################
 
 count_con = 0   ### this counts whenever a consumer is deleted and is important for consumer Mapping
-count_pipe= 0   ### this counts whenever the a pipesegment is deleted or added  (deleted :  + 2 , added : - 2)
+count_pipe= 0   ### this counts whenever the a pipesegment is deleted or added  (deleted :  + , added : - )
 
 while True:
 
-############################################ CREATE SUBGRAPH WITH ONLY SUPPLY NODES  ############################################
+###########################                  CREATE SUBGRAPH WITH ONLY SUPPLY NODES             ###################################
+
     supply_nodes = [node for node, data in G.nodes(data=True) if data['type'] == 'supply']
     H = G.subgraph(supply_nodes)
 
@@ -493,7 +511,7 @@ while True:
                 if sum(node in branch_nodes for node in path) <= 1:
                     branch_leave_paths.append(path)
     
-############################################ PRIO 1: AGGREGATE PATH BETWEEN BRANCH NODES  ############################################
+##################################               PRIO 1: SERIAL AGGREGATE PATH BETWEEN BRANCH NODES             ########################################
     
     if any(len(branch_path) >= 3 for branch_path in branch_paths):
         for branch_path in branch_paths:
@@ -536,9 +554,9 @@ while True:
         G.remove_node(C2_return)
                 
         count_con += 1
-        count_pipe += 0
+        count_pipe += 2
         
-############################################ PRIO 2: AGGREGATE PATH BETWEEN BRANCH NODE AND LEAVE NODE   ############################################
+####################################                PRIO 2: SERIAL AGGREGATE PATH BETWEEN BRANCH NODE AND LEAVE NODE           ############################################
 
     elif any(len(path) >= 3 for path in branch_leave_paths):
         for path in branch_leave_paths:
@@ -580,10 +598,12 @@ while True:
         G.remove_node(C2_return)
                 
         count_con += 1
+        count_pipe += 2
         print(f"step{count_con}: k_new_return  = {G[C3_return][C1_return]['alpha_w_per_m2k']}")
         
         
-############################################ PRIO 3: AGGREGATE BRANCH WITH 1 LEAVE   ############################################
+##################################             PRIO 3: BRANCH AGGREGATE BRANCH WITH 1 LEAVE            ############################################
+
        
     elif branch_leave_paths and all(len(path) <= 2 for path in branch_leave_paths):
         ### get branch node 
@@ -690,9 +710,9 @@ while True:
        
 
     elif not branch_leave_paths and len(branch_paths) < 3:
-        print("no more branches found, agg. networx is only serial now")
-    
-############################################ PRIO 4: AGGREGATE BRANCHLESS NETWORK DOWN TO 2 CONSUMER   ############################################
+      
+###############################            PRIO 4: SERIAL AGGREGATE BRANCHLESS NETWORK DOWN TO 2 CONSUMER         ############################################
+
 
         for node_id in supply_nodes:    # Check if there is at least one predecessor and one successor of type 'supply' and has a degree of 3
             predecessors = list(G.predecessors(node_id))
@@ -742,13 +762,13 @@ while True:
         
         
 ###############################################################################################################################################################################   
-###################################################                    ########################################################################################################
-###################################################  DATA PREPERATION  ########################################################################################################
-###################################################                    ########################################################################################################
+###################################################                                           #################################################################################
+###################################################               DATA PREPERATION            #################################################################################
+###################################################                                           #################################################################################
 ###############################################################################################################################################################################
 
 
-######################################################################### CONSUMER MAPPING ################################################################################
+##########################################################        CONSUMER MAPPING         ################################################################################
 
 #if a consumer is altered in serial aggregation it is marked with a apostrophe.
 #the corresponding equation with the lower order consumer is stored in the Consumer_mapping df. 
@@ -792,17 +812,17 @@ left_eq_final = replace_apostrophes(left_eq_last_row, mapping)
 right_eq_final = replace_apostrophes(right_eq_last_row, mapping)
 
 # Display the final equations after all substitutions
-print(f"{C1_new} = {left_eq_final}")
-print(f"{C3_new} = {right_eq_final}")
+# print(f"{C1_new} = {left_eq_final}")
+# print(f"{C3_new} = {right_eq_final}")
 
 #### save as textfile
-consumer_mapping_tf  = f"left consumer : {left_eq_final}\nright consumer : {right_eq_final}"
-file_path = f'{common_directory}\\consumer_mapping.txt'
+consumer_mapping_tf  = f"left consumer : {left_eq_final}\nright consumer : {right_eq_final}\npipes deleted: {count_pipe}"
+file_path = f'{save_directory}\\consumer_mapping.txt'
 with open(file_path, 'w') as file:
     file.write(consumer_mapping_tf)
     
     
-######################################################################### PLOT FINAL NETWORK ###########################################################################
+###########################################################        PLOT FINAL NETWORK             ###########################################################################
 
 #### Plot of the final Graph
 # position = {node: data['pos'] for node, data in G.nodes(data=True)}
@@ -810,7 +830,7 @@ with open(file_path, 'w') as file:
 # plt.show()
     
 
-######################################################################### CONVERT NETWORK DATA #########################################################################
+###########################################################        CONVERT NETWORK DATA           ###########################################################################
 
 ### edges 
 
@@ -879,8 +899,5 @@ aggregated_pipe_data.to_csv(os.path.join(save_directory, 'aggregated_pipe_data.c
 aggregated_node_data.to_csv(os.path.join(save_directory, 'aggregated_node_data.csv'), index=False)
 aggregated_consumer_data.to_csv(os.path.join(save_directory, 'aggregated_consumer_data.csv'), index=False)   
 
-#### consumer mapping 
-consumer_mapping_tf  = f"left consumer : {left_eq_final}\nright consumer : {right_eq_final}"
-file_path = f'{save_directory}\\consumer_mapping.txt'
-with open(file_path, 'w') as file:
-    file.write(consumer_mapping_tf)
+
+
