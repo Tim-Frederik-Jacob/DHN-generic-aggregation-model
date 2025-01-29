@@ -6,17 +6,27 @@ from pandapipes.component_models import Pipe
 import pandas as pd
 from pandapipes import networks
 import numpy as np
-import geopandas 
+import geopandas #! delete unnecessary imports
 from shapely.geometry import MultiPoint, LineString, Point
 import pandapipes.plotting as plot
 import os
 import time
+import sys
 from tqdm import tqdm
 
+#! You usally dont want to have code outside of functions, its cleaner if you have to do it in the end of the file with if __name__ == "__main__"
+#! otherwise it will run all the time when calling the script
 
 total_time_steps = 1  # len(df_customer_power)
 
 
+#! hard coded staff! is it also possible to reference without hard codeing 
+#!clean is to reference from the current_dir
+current_dir = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(os.path.join(current_dir, ".."))
+#! or also put it in an config.yaml file, then you dont need to define the paths every time
+#! load config.yaml
+# load_directory_aggreation = os.path.join(current_dir, '..', '..', "data", config["input_path"]["xyz"])
 
 load_directory_aggreation = r'H:\code\ma_jacob_tim\data\inputs\networkx_Weil_amRhein\agg_50_percent'
 load_directory_measurements = r'h:\code\ma_jacob_tim\data\inputs\pp_simulation_Weil_am_Rhein\Dec_13'
@@ -93,7 +103,7 @@ def build_pp_net(pipes, junctions, customer_power, x, valve_pos,supply_pressure,
     pp.get_fluid(net).add_property('density',pp.FluidPropertyConstant(1000), overwrite=True, warn_on_duplicates=False)
     pp.get_fluid(net).add_property('viscosity',pp.FluidPropertyConstant(0.001002), overwrite=True, warn_on_duplicates=False)
 
-    #!######################################  Junctions  #############################################################################
+    #######################################  Junctions  #############################################################################
 
     T_init = 273.15 + 10 #Initial junction temperature
 
@@ -103,7 +113,7 @@ def build_pp_net(pipes, junctions, customer_power, x, valve_pos,supply_pressure,
          
          pp.create_junction(net, pn_bar=1.0, tfluid_k=T_init, name=junct_name, index=Junction_ID, geodata=(x, y) ,type = type ,note =note)
          
-    #!###################################   Network's default pipes   ##############################################################
+    ####################################   Network's default pipes   ##############################################################
 
     t_amb = 273.15 + 10 # Initial pipe ambient (ground) temperature
     
@@ -124,6 +134,7 @@ def build_pp_net(pipes, junctions, customer_power, x, valve_pos,supply_pressure,
 
     # Function to calculate the mean positions
     def calculate_intermediate_position(row):
+        #! jede funktion kriegt einen Kommentar
         from_pos = positions.get(row['from_junction'])
         to_pos = positions.get(row['to_junction'])
 
@@ -149,7 +160,9 @@ def build_pp_net(pipes, junctions, customer_power, x, valve_pos,supply_pressure,
         
             pp.create_junction(net, pn_bar=1.0, tfluid_k=T_init, name=junct_name, index=Junction_ID, geodata=(x, y), note='consumer intermediate')
 
-
+    #! das kommt mehr als einmal vor daher parameter
+    #! keys = [ 'intermediate_junction','from_junction','Q_Watt','mdot','name']
+    
     for from_junct, to_junct,demand,mdot,name in consumer_data[[ 'intermediate_junction','from_junction','Q_Watt','mdot','name']].apply(tuple, axis=1):
         
         pp.create_heat_exchanger(net, from_junction=from_junct,
@@ -157,14 +170,14 @@ def build_pp_net(pipes, junctions, customer_power, x, valve_pos,supply_pressure,
                                 qext_w=demand, loss_coefficient=0, name=name) # consumer hex creation
 
     for from_junct, to_junct,demand,mdot,name in consumer_data[[ 'to_junction','intermediate_junction','Q_Watt','mdot','name']].apply(tuple, axis=1):
-        
+    #! Die schleife wiederholt sich, wäre sinnvoller das nur in eine Schleife zu packen    
         pp.create_flow_control(net, from_junction=from_junct,
                                 to_junction=to_junct, controlled_mdot_kg_per_s=mdot,diameter_m=25e-3, control_active= True, in_service=True, name=name) # creating consumer flow control
 
-
+    #! #! nur für wichtige Kommentare und Anmerkungen!
     #!############################################## Production plant  ######################################################################################
 
-    sup_idx = [493,495,320] # Supply junctions 
+    sup_idx = [493,495,320] # Supply junctions #!hard coded !config
     inter_idx=[499,500,501] # intermediate junctions
     rtn_idx = [494,496,408] # Return junctions of the producers
     plants = ['Gemeinschaftschule','Real Schule','Oil Boiler'] 
@@ -228,6 +241,7 @@ def run_simulation(time_step):
 
 
 def result_sim(time_step):
+    #! comment
     global save_directory
     
     # Ensure save_directory exists
@@ -403,4 +417,3 @@ check_supply_temp_measured = df_consumer_supply_temp.loc[1, 'Semmelweissstrasse_
 check_supply_temp_sim = df_junc_temp.iloc[1,44]-278.15
 temp_diff = check_supply_temp_measured - check_supply_temp_sim
 print(f'Semmelweißstrasse_11-19 difference is:  {temp_diff} K')
-
