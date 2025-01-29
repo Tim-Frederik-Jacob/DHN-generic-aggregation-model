@@ -1,0 +1,640 @@
+# Author:  Sadman Noor / Tim Jacob
+
+#%%Libraries
+import pandapipes as pp
+from pandapipes.component_models import Pipe
+import pandas as pd
+from pandapipes import networks
+import numpy as np
+import geopandas 
+from shapely.geometry import MultiPoint, LineString, Point
+import pandapipes.plotting as plot
+import os
+import time
+from tqdm import tqdm
+
+load_directory = r'H:\code\ma_jacob_tim\data\inputs\networkx_Weil_amRhein\agg_50_percent'
+load_directory_1 = r'h:\code\ma_jacob_tim\data\inputs\pp_simulation_Weil_am_Rhein\Dec_13'
+save_directory = r'h:\code\ma_jacob_tim\data\inputs\pp_simulation_agg_V0'
+### aggregated data 
+
+pipes_file_path = os.path.join(load_directory, 'aggregated_pipe_data.csv')
+nodes_file_path = os.path.join(load_directory, 'aggregated_node_data.csv')
+consumer_file_path = os.path.join(load_directory, 'aggregated_consumer_data.csv')
+
+pipes_data = pd.read_csv(pipes_file_path)   
+junction_data = pd.read_csv(nodes_file_path)   
+consumer_data = pd.read_csv(consumer_file_path)   
+
+### measured data 
+
+supply_temp_prod_file_path = os.path.join(load_directory_1, 'producer_supply_temperature_dec13.csv')
+mdot_prod_file_path = os.path.join(load_directory_1, 'producer_supply_flowrate_dec13.csv')
+mdot_cons_file_path = os.path.join(load_directory_1, 'consumer_flowrate_proportional_split_dec13.csv')
+df_customer_power_file_path = os.path.join(load_directory_1, 'consumer_demand_proportional_split_dec13.csv')
+
+supply_temp_prod = pd.read_csv(supply_temp_prod_file_path)
+mdot_prod = pd.read_csv(mdot_prod_file_path).replace(0, 0.0001).round(4) #replaced 0 flowrate instances with 0.0001 to avoid simulation error
+mdot_cons = (pd.read_csv(mdot_cons_file_path).rename(columns=lambda x: x.replace('ß', 'ss')).fillna(0).replace(0, 0.0001).round(4)) #same as before
+df_customer_power = (pd.read_csv(df_customer_power_file_path).rename(columns=lambda x: x.replace('ß', 'ss')).fillna(0)) # filled empty cells with 0
+
+
+#%%  Functions
+
+
+
+high_pressure = 8
+low_pressure = 5
+
+def build_pp_net(pipes, junctions, customer_power, x, valve_pos,supply_pressure, pressure_lift):
+
+    """
+    * build_pp_net is the main function which defines all the components and creates the network in Pandapipes
+
+    ' Parameters
+    :param df_geo_pipes: All the pipe information (except the newly created perpendicular pipes) of the Weil am Rhein network
+    :type df_geo_pipes: pandas Dataframe 
+
+    :param df_geo_junctions: All the junction information (except the newly created perpendicular pipes junctions) of the Weil am Rhein network
+    :type df_geo_junctions: pandas Dataframe 
+
+    :param df_customer_power: The load profile data of the consumers
+    :type df_customer_power: pandas Dataframe 
+
+    :param time_step: Current timestep/ Iterator in the timeseries simulation
+    :type time_step: int
+
+    :param valve_pos: Initial bypass valve position
+    :type valve_pos: int
+
+    ' Return
+    :param net: Network
+    :type net:
+
+    """
+
+    global net
+
+    no_mdot_data = []
+    total_consumer =0
+
+    net = pp.create_empty_network(fluid="water") #Define the network with the heating fluid
+
+    # Fixing water properties to specific magnitudes    
+    pp.get_fluid(net).add_property('heat_capacity',pp.FluidPropertyConstant(4186), overwrite=True, warn_on_duplicates=False)
+    pp.get_fluid(net).add_property('density',pp.FluidPropertyConstant(1000), overwrite=True, warn_on_duplicates=False)
+    pp.get_fluid(net).add_property('viscosity',pp.FluidPropertyConstant(0.001002), overwrite=True, warn_on_duplicates=False)
+
+    #!######################################  Junctions  #############################################################################
+
+    T_init = 273.15 + 10 #Initial junction temperature
+
+    for Junction_ID, p_bar, T_k, x, y, type, note in junction_data[['geo_ID', 'p_bar', 'T_k', 'x', 'y', 'type', 'note']].itertuples(index=False):
+    
+         junct_name = 'J' + str(Junction_ID)
+      
+         pp.create_junction(net, pn_bar=p_bar, tfluid_k=T_k, name=junct_name, index=Junction_ID, geodata=(x, y) ,type = type ,note =note)
+
+
+    
+
+    #!###################################   Network's default pipes   ##############################################################
+
+    t_amb = 273.15 + 10 # Initial pipe ambient (ground) temperature
+    
+    for from_junct, to_junct,type,length_km,diameter_m,loss_coefficient,heat_transmission_coefficient,note \
+            in pipes_data[[ 'from_junction','to_junction', 'type','length_km','diameter_m','loss_coefficient','alpha_w_per_m2k','note']].apply(tuple, axis=1):
+
+        
+        pp.create_pipe_from_parameters(net, from_junction = from_junct, to_junction= to_junct, length_km= length_km, diameter_m=diameter_m,
+                                        k_mm=0.01,loss_coefficient=loss_coefficient, sections=10, alpha_w_per_m2k=heat_transmission_coefficient, text_k=t_amb, 
+                                        name=note)
+    
+
+ #!####################### Consumer heat exchanger and flow control  ############################################
+    
+    consumer_data['intermediate_junction'] = range(500, 500 + len(consumer_data))
+
+    positions = junction_data.set_index('geo_ID')[['x', 'y']].to_dict(orient='index')
+
+    # Function to calculate the mean positions
+    def calculate_intermediate_position(row):
+        from_pos = positions.get(row['from_junction'])
+        to_pos = positions.get(row['to_junction'])
+
+        if from_pos and to_pos:
+            # Calculate the mean of x and y
+            intermediate_x = (from_pos['x'] + to_pos['x']) / 2
+            intermediate_y = (from_pos['y'] + to_pos['y']) / 2
+            return pd.Series([intermediate_x, intermediate_y])
+        return pd.Series([None, None])
+
+    # Apply the function to add new columns for the positions
+    consumer_data[['intermediate_x', 'intermediate_y']] = consumer_data.apply(calculate_intermediate_position, axis=1)
+    # Apply the function to add new columns for the positions
+    consumer_data[['intermediate_x', 'intermediate_y']] = consumer_data.apply(calculate_intermediate_position, axis=1)
+
+    # Create a new DataFrame for intermediate junctions
+    intermediate_junctions = consumer_data[['intermediate_junction', 'intermediate_x', 'intermediate_y']].copy()
+    intermediate_junctions.columns = ['ID', 'x', 'y']
+    
+    for Junction_ID, x, y in intermediate_junctions[['ID','x', 'y']].itertuples(index=False):
+        
+            junct_name = 'J' + str(Junction_ID)
+        
+            pp.create_junction(net, pn_bar=1.0, tfluid_k=T_init, name=junct_name, index=Junction_ID, geodata=(x, y))
+
+
+    for from_junct, to_junct,demand,mdot,name in consumer_data[[ 'intermediate_junction','from_junction','Q_Watt','mdot','name']].apply(tuple, axis=1):
+        
+        pp.create_heat_exchanger(net, from_junction=from_junct,
+                                to_junction=to_junct, diameter_m=25e-3,
+                                qext_w=demand, loss_coefficient=0, name=name) # consumer hex creation
+
+    for from_junct, to_junct,demand,mdot,name in consumer_data[[ 'to_junction','intermediate_junction','Q_Watt','mdot','name']].apply(tuple, axis=1):
+        
+        pp.create_flow_control(net, from_junction=from_junct,
+                                to_junction=to_junct, controlled_mdot_kg_per_s=mdot,diameter_m=25e-3, control_active= True, in_service=True, name=name) # creating consumer flow control
+
+            
+
+
+            
+    #!############################# Bypass valve #####################################################
+ 
+    vlv_dynamics = {
+            "act_dynamics": "fo",  # first order
+            "act_dead_time": 0,
+            "time_const_s": 3,
+            "gain": 1,
+        }
+    
+    ## All the from and to junction pair. In between each pair i.e., (360-449), a valve will be created
+    from_junction_ids = [360,87,350,379,387,364,389,400,402,96]
+    to_junction_ids = [449,243,430,467,476,453,478,490,492,255]
+
+    j1_list = junction_data[junction_data['geo_ID'].isin(from_junction_ids)]['geo_ID'].tolist()
+    j2_list = junction_data[junction_data['geo_ID'].isin(to_junction_ids)]['geo_ID'].tolist()
+
+    # Ensure both lists have the same length
+    if len(j1_list) != len(j2_list):
+        raise ValueError("Lists j1_list and j2_list must have the same length")
+
+    vlv_no = 0
+
+    # Loop through each pair of j1 and j2 and create a dynamic valve
+    for j1, j2 in zip(j1_list, j2_list):
+        bypass_vlv_111 = pp.create_dynamic_valve(net, from_junction=j1, to_junction=j2, std_type="linear",
+                                                Kv_max=1.1, actual_pos=valve_pos, in_service=True, name=vlv_no,
+                                                **vlv_dynamics)
+        vlv_no += 1
+
+    #!############################################## Production plant  ######################################################################################
+
+    sup_idx = [493,495,498] # Supply junctions of the producers. New junction for the CHP and the gas boiler
+    inter_idx=[499,500,501]
+    rtn_idx = [494,496,497] # Return junctions of the producers
+    plants = ['Gemeinschaftschule','Real Schule','Oil Boiler'] 
+    Prsr_supplier_bar = [5,5,5] # Initial supply pressure of the mass pump of these producers
+    
+    for idx, (sup_idx,inter_idx, rtn_idx, plant, prsr) in enumerate(zip(sup_idx,inter_idx, rtn_idx, plants, Prsr_supplier_bar), start=1):
+        # Locate the geometry for supply and return points
+        if plant == 'Gemeinschaftschule':
+            supply_geom = junction_data.loc[junction_data['geo_ID'] == sup_idx, ['x', 'y']].values[0]
+            return_geom = junction_data.loc[junction_data['geo_ID'] == rtn_idx, ['x', 'y']].values[0]
+            line_string = LineString([supply_geom, return_geom])
+
+        elif plant == 'Real Schule':
+            supply_geom = junction_data.loc[junction_data['geo_ID'] == sup_idx, ['x', 'y']].values[0]
+            return_geom = junction_data.loc[junction_data['geo_ID'] == rtn_idx, ['x', 'y']].values[0]
+            line_string = LineString([supply_geom, return_geom])
+        else: 
+            supply_geom = junction_data.loc[junction_data['geo_ID'] == sup_idx, ['x', 'y']].values[0]
+            return_geom = junction_data.loc[junction_data['geo_ID'] == rtn_idx, ['x', 'y']].values[0]
+            line_string = LineString([supply_geom, return_geom])
+
+        # Similar to consumer creation, the intermediate junction helps to accomodate pump and flow control
+        intermediate_junction = pp.create_junction(net, pn_bar=1.0, tfluid_k=T_init,
+                                                 name='J' + str(sup_idx + 0.5),
+                                                 geodata=line_string.centroid.coords[0])
+        
+ 
+        time_step=30 
+        mdot = mdot_prod[plant].iloc[time_step] #Producer mass flow rate from the measurement data
+        t_supply = supply_temp_prod[plant].iloc[time_step] #Producer supply temperature from the measurement data
+        print(plant, mdot)
+
+        prod_pump = pp.create_circ_pump_const_mass_flow(net, return_junction = rtn_idx, flow_junction= inter_idx ,
+                                                  p_flow_bar = prsr, mdot_flow_kg_per_s = mdot, t_flow_k=t_supply, type ='pt' ,
+                                                   name=plant) # circulation pump mass creation
+        flwctrl_prod_idx = pp.create_flow_control(net, from_junction=inter_idx,
+                                            to_junction=sup_idx, controlled_mdot_kg_per_s=mdot,
+                                            diameter_m=25e-3, control_active= True,
+                                            in_service=True, name=plant) # flow control creation
+    t_supply_buffer = supply_temp_prod['HZ_Römerstrasse'].iloc[time_step] #biomass boiler supply temperature
+    buffer_pump = pp.create_circ_pump_const_pressure(net, return_junction= 497, flow_junction= 498, p_flow_bar= supply_pressure, plift_bar=pressure_lift, t_flow_k= t_supply_buffer,
+                                                name='Romerstrasse_buffer_pump', in_service=True) # creating pressure pump
+    
+    #plotting the  network
+    plot.simple_plot(net, plot_sinks=True, plot_sources=True,
+                      sink_size=0, source_size=0, valve_size=0, pump_size= 0.35, flow_control_size=0,
+                      heat_exchanger_color='black', heat_exchanger_size=0.2,
+                      junction_size=0.01)
+
+    
+    return net
+
+        
+def run_simulation(time_step):  
+    """
+    * Function to run the pipeflow, calculate the differential pressure at the farthest consumer (in Müllheimer_str. 4) and execute the result function to export results as csv files
+
+    ' Parameters
+    :param time_step: Current timestep/ Iterator in the timeseries simulation
+    :type time_step: int
+
+    """
+    try:
+        print("Starting pipeflow simulation...")
+        # Run the pipeflow simulation
+        pp.pipeflow(net, iter=50, mode='all')
+        print("Pipeflow simulation completed.")
+        
+        # Calculate the differential pressure
+        last_successful_diff_prsr = net.res_junction.loc[145]['p_bar'] - net.res_junction.loc[302]['p_bar']
+        
+        # Generate results for the current time step
+        result_sim(time_step)
+        
+        return last_successful_diff_prsr
+    except Exception as e:
+        print(f"Error in run_simulation: {e}")
+        raise  # Ensure the exception is raised to be caught in the main loop
+
+def adjust_valve_position(time_step, valve_pos, supply_pressure, pressure_lift):
+    """
+    * Function to decrease the bypass valve position by 2.5% and reach an optimum position for which the simulation converges.
+
+    ' Parameters:
+
+    :param time_step: Current timestep/iterator in the timeseries simulation
+    :type time_step: int
+    
+    :param valve_pos: Bypass valve position
+    :type valve_pos: float
+
+    :param supply_pressure: Supply pressure of the circulation pump
+    :type supply_pressure: float
+
+    :param pressure_lift: Pressure lift of the circulation pump
+    :type pressure_lift: float
+
+    ' Returns:
+    :param last_successful_valve_pos: The final successful valve position after adjustment
+    :type last_successful_valve_pos: float
+
+    """
+
+    last_successful_valve_pos = valve_pos
+    while valve_pos > 0:
+        new_valve_pos = valve_pos - 2.5
+        if new_valve_pos < 0:
+            break
+        
+        try:
+            update_component_values(new_valve_pos, supply_pressure, pressure_lift)
+            print('Bypass valve position reduced to : ', new_valve_pos)
+            # last_successful_diff_prsr = run_simulation(time_step)
+            run_simulation(time_step)
+
+            valve_pos = new_valve_pos
+            last_successful_valve_pos = valve_pos  # Update the last successful valve position
+        except Exception as e:
+            print(f"Error in adjust_valve_position: {e}")
+            break
+    
+    return last_successful_valve_pos
+
+
+def increase_pressure_lift_and_supply(valve_pos, pressure_lift, supply_pressure, time_step):
+    """
+    * Increases the pressure lift and if necessary the supply pressure of the pressure pump if the bypass valve opening reaches 100% and the simulation is still not converged. (Not related to differential pressure)
+        
+    ' Parameters:
+    :param valve_pos: Bypass valve position
+    :type valve_pos: float
+
+    :param supply_pressure: Supply pressure of the circulation pump
+    :type supply_pressure: float
+
+    :param pressure_lift: Pressure lift of the circulation pump
+    :type pressure_lift: float
+
+    :param time_step: Current timestep/iterator in the timeseries simulation
+    :type time_step: int
+
+    ' Returns:
+    :param valve_pos, pressure_lift, supply_pressure: The final valve position, pressure lift, and supply pressure after adjustment
+    :type: tuple
+
+    """
+
+    # Loop to increase the pressure lift and supply pressure if the valve position is at 100.5% and the pressure lift is less than 6 bar
+    while valve_pos == 100.5 and pressure_lift < 6:
+        # Increase the pressure lift by 1
+        pressure_lift += 1
+        
+        # If the pressure lift is greater than or equal to the supply pressure, increase the supply pressure by 1 bar
+        if pressure_lift >= supply_pressure:
+            supply_pressure += 1
+        
+        try:
+            # Update the component values with the current valve position, supply pressure, and pressure lift
+            update_component_values(valve_pos, supply_pressure, pressure_lift)
+            
+            # Run the simulation with the updated values
+            run_simulation(time_step)
+            
+            # Adjust the valve position
+            valve_pos = adjust_valve_position(time_step, valve_pos, supply_pressure, pressure_lift)
+            
+            # If the valve position is less than or equal to 100.5%, break the loop
+            if valve_pos <= 100.5:
+                break
+        except Exception as e:
+            # Print an error message if an exception occurs and break the loop
+            print(f"Error in increase_pressure_lift_and_supply: {e}")
+            break
+    
+    # Return the final valve position, pressure lift, and supply pressure after adjustment
+    return valve_pos, pressure_lift, supply_pressure
+
+
+def fix_differential_pressure(valve_pos, last_successful_diff_prsr, supply_pressure, pressure_lift, time_step):
+    """
+    *Function to increase pressure lift and if necessary supply pressure of the pressure pump to increase differential pressure in Müllheimer Str.4 to a minimum value (1 bar)
+    
+    ' Parameters:
+    :param valve_pos: Bypass valve position
+    :type valve_pos: float
+
+    :param last_successful_diff_prsr: The consumer differential pressure at the end of the latest converged simulation
+    :type last_successful_diff_prsr: float
+
+    :param supply_pressure: Supply pressure of the circulation pump
+    :type supply_pressure: float
+
+    :param pressure_lift: Pressure lift of the circulation pump
+    :type pressure_lift: float
+
+    :param time_step: Current timestep/iterator in the timeseries simulation
+    :type time_step: int
+
+    'Returns:
+    :param fixed_diff_pressure: A boolean indicating whether the differential pressure was successfully fixed
+    :type: bool
+
+    """
+
+    # Initialize the flag to indicate whether the differential pressure is fixed
+    fixed_diff_pressure = False
+
+    # Loop to increase the pressure lift and supply pressure until the differential pressure is at least 1 bar
+    while not fixed_diff_pressure:
+        if last_successful_diff_prsr is not None:
+            differential_pressure = last_successful_diff_prsr
+            
+            # Check if the differential pressure is at least 1 bar
+            if differential_pressure >= 1:
+                print(f"Differential pressure is OK: {differential_pressure} Bar")
+                fixed_diff_pressure = True
+            else:
+                print(f"Differential pressure is below threshold value: {differential_pressure} Bar")
+                
+                # Increase the pressure lift by 1
+                pressure_lift += 1
+                
+                # If the pressure lift is greater than or equal to the supply pressure, increase the supply pressure by 1
+                if pressure_lift >= supply_pressure:
+                    supply_pressure += 1
+                
+                try:
+                    # Update the component values with the current valve position, supply pressure, and pressure lift
+                    update_component_values(valve_pos, supply_pressure, pressure_lift)
+                    
+                    # Run the simulation with the updated values
+                    last_successful_diff_prsr = run_simulation(time_step)
+                except Exception as e:
+                    # Print an error message if an exception occurs and break the loop
+                    print(f"Error in fix_differential_pressure: {e}")
+                    break
+    
+    # Return the flag indicating whether the differential pressure was successfully fixed
+    return fixed_diff_pressure
+
+
+def update_component_values(valve_pos, supply_pressure, pressure_lift):
+
+    """
+    * Updates the bypass valve position, and the supply pressure and pressure lift of the pressure pump in the current time step.
+    
+    ' Parameters:
+    :param valve_pos: Bypass valve position
+    :type valve_pos: float
+
+    :param supply_pressure: Supply pressure of the circulation pump
+    :type supply_pressure: int
+
+    :param pressure_lift: Pressure lift of the circulation pump
+    :type pressure_lift: int
+
+    """
+
+    # Update the position of each dynamic valve in the network
+    for valve in net.dynamic_valve.itertuples():
+        net.dynamic_valve.at[valve.Index, 'actual_pos'] = valve_pos
+
+    # Update the supply pressure and pressure lift of each circulation pump in the network
+    for pump in net.circ_pump_pressure.itertuples():
+        net.circ_pump_pressure.at[pump.Index, 'p_flow_bar'] = supply_pressure
+        net.circ_pump_pressure.at[pump.Index, 'plift_bar'] = pressure_lift
+        # Print the new pressure lift and supply pressure for debugging purposes
+        print('Current p_lift is: ', pressure_lift)
+        print('Current supply is: ', supply_pressure)
+
+
+def result_sim(time_step):
+   
+    """
+    * Function for extracting results from the simulation and modifying them for plotting ease and saving component based results as csv files.
+
+    ' Parameters
+    :param net: network
+    :type net: 
+
+    :param time_step: Current timestep/ Iterator in the timeseries simulation
+    :type time_step: int
+
+    """ 
+
+    # Mapping DataFrame variables to their result locations and corresponding CSV paths
+    results_mapping = {
+        'df_junc_temp': ('res_junction', 't_k', r'..\Results\weil_am_rhein\df_junc_temp.csv'),
+        'df_junc_prsr': ('res_junction', 'p_bar', r'..\Results\weil_am_rhein\df_junc_prsr.csv'),
+        'df_pipe_massflow_from': ('res_pipe', 'mdot_from_kg_per_s', r'..\Results\weil_am_rhein\df_pipe_massflow_from.csv'),
+        'df_pipe_massflow_to': ('res_pipe', 'mdot_to_kg_per_s', r'..\Results\weil_am_rhein\df_pipe_massflow_to.csv'),
+        'df_pipe_temp_from': ('res_pipe', 't_from_k', r'..\Results\weil_am_rhein\df_pipe_temp_from.csv'),
+        'df_pipe_temp_to': ('res_pipe', 't_to_k', r'..\Results\weil_am_rhein\df_pipe_temp_to.csv'),
+        'df_pipe_prsr_from': ('res_pipe', 'p_from_bar', r'..\Results\weil_am_rhein\df_pipe_prsr_from.csv'),
+        'df_pipe_prsr_to': ('res_pipe', 'p_to_bar', r'..\Results\weil_am_rhein\df_pipe_prsr_to.csv'),
+        'df_hex_mdot_from': ('res_heat_exchanger', 'mdot_from_kg_per_s', r'..\Results\weil_am_rhein\df_hex_mdot_from.csv'),
+        'df_hex_mdot_to': ('res_heat_exchanger', 'mdot_to_kg_per_s', r'..\Results\weil_am_rhein\df_hex_mdot_to.csv'),
+        'df_hex_power': ('res_heat_exchanger', 'qext_w', r'..\Results\weil_am_rhein\df_hex_power.csv'),
+        'df_hex_temp_from': ('res_heat_exchanger', 't_from_k', r'..\Results\weil_am_rhein\df_hex_temp_from.csv'),
+        'df_hex_temp_to': ('res_heat_exchanger', 't_to_k', r'..\Results\weil_am_rhein\df_hex_temp_to.csv'),
+        'df_flwctrl_mdot_from': ('res_flow_control', 'mdot_from_kg_per_s', r'..\Results\weil_am_rhein\df_flwctrl_mdot_from.csv'),
+        'df_flwctrl_mdot_to': ('res_flow_control', 'mdot_to_kg_per_s', r'..\Results\weil_am_rhein\df_flwctrl_mdot_to.csv'),
+        'df_flwctrl_prsr_from': ('res_flow_control', 'p_from_bar', r'..\Results\weil_am_rhein\df_flwctrl_prsr_from.csv'),
+        'df_flwctrl_prsr_to': ('res_flow_control', 'p_to_bar', r'..\Results\weil_am_rhein\df_flwctrl_prsr_to.csv'),
+        'df_pump_massflow': ('res_circ_pump_pressure', 'mdot_flow_kg_per_s', r'..\Results\weil_am_rhein\df_pump_massflow.csv')
+    }
+
+    # Transposing the results for easier location access
+    res_junction = net.res_junction.T
+    res_pipe = net.res_pipe.T
+    res_hex = net.res_heat_exchanger.T
+    res_flwctrl = net.res_flow_control.T
+    res_pump = net.res_circ_pump_pressure.T
+
+    # Mapping the result DataFrames for easier referencing
+    result_dfs = {
+        'res_junction': res_junction,
+        'res_pipe': res_pipe,
+        'res_heat_exchanger': res_hex,
+        'res_flow_control': res_flwctrl,
+        'res_circ_pump_pressure': res_pump
+    }
+
+    # Iterate over the mapping, update the corresponding DataFrames, and save to CSV
+    for df_name, (result_key, field_name, csv_path) in results_mapping.items():
+        result_df = result_dfs[result_key]
+        series_data = result_df.loc[field_name]  # Get the series data
+
+        if globals()[df_name].empty:
+            # If DataFrame is empty, initialize it with column names based on the length of the series
+            num_cols = len(series_data)
+            col_names = list(range(num_cols))
+            globals()[df_name] = pd.DataFrame(columns=col_names)
+
+        # Check if the row for the current time step already exists
+        if time_step in globals()[df_name].index:
+            # Overwrite the existing row
+            globals()[df_name].loc[time_step] = series_data.values
+        else:
+            # Append the series as a new row to the DataFrame
+            new_row = pd.DataFrame([series_data.values], columns=globals()[df_name].columns, index=[time_step])
+            globals()[df_name] = pd.concat([globals()[df_name], new_row])
+
+        # Save to CSV
+        globals()[df_name].to_csv(csv_path, index=False)
+
+    # Index csv files to get components index number in the pandapipes net. 
+    pd.DataFrame(net.junction).to_csv(r'..\Results\weil_am_rhein\df_junc_index.csv', index = False)
+    pd.DataFrame(net.pipe).to_csv(r'..\Results\weil_am_rhein\df_pipe_index.csv', index = False)
+    pd.DataFrame(net.heat_exchanger).to_csv(r'..\Results\weil_am_rhein\df_hex_index.csv', index = False)
+
+
+
+#%% Import measurement and pipeline data
+
+season_date = 'Dec_13'
+season_date_lower  = 'dec_13'
+sup_prsr = low_pressure
+prsr_lift = high_pressure
+
+
+
+#%% Other variables for result extraction
+
+# Dataframe list to create the result csv files 
+df_names_list = ['df_junc_prsr','df_junc_temp', 'df_pipe_massflow_from', 'df_pipe_massflow_to', 'df_pipe_temp_from', 'df_pipe_temp_to',
+                'df_pipe_prsr_from', 'df_pipe_prsr_to', 'df_hex_mdot_from', 'df_hex_mdot_to', 
+                'df_hex_power', 'df_hex_temp_from', 'df_hex_temp_to', 'df_flwctrl_mdot_from', 'df_flwctrl_mdot_to', 'df_flwctrl_prsr_from',
+                'df_flwctrl_prsr_to','df_pump_massflow']
+
+dataframes = dataframes = [pd.DataFrame() for _ in range(len(df_names_list))]
+df_junc_prsr,df_junc_temp, df_pipe_massflow_from, df_pipe_massflow_to, df_pipe_temp_from, df_pipe_temp_to,\
+    df_pipe_prsr_from, df_pipe_prsr_to, df_hex_mdot_from, df_hex_mdot_to, df_hex_power, df_hex_temp_from, df_hex_temp_to, \
+    df_flwctrl_mdot_from, df_flwctrl_mdot_to, df_flwctrl_prsr_from,df_flwctrl_prsr_to, df_pump_massflow  = dataframes        
+
+valve_pos_track_list = [] # A dataframe to to track the final valve position in every timestep
+valve_pos_track = pd.DataFrame(columns = ['valve_pos'])
+
+#!############################################## Final Execution  ######################################################################################
+
+start_time = time.time()
+# Loop through each time step for the simulation
+for time_step in tqdm(range(0, len(df_customer_power)), desc="Simulation Progress"):
+    # Initialize variables for each time step
+    cond = False  # Condition to check if the simulation has converged
+    valve_pos = 0.5  # Initial valve position
+    attempt_count = 0  # Counter for the number of attempts to run the simulation
+    max_attempts = 1  # Maximum number of attempts to run the simulation
+    supply_pressure = sup_prsr  # Initial supply pressure
+    pressure_lift = prsr_lift  # Initial pressure lift
+    final_successful_valve_pos = None  # Variable to store the final successful valve position
+    last_successful_diff_prsr = None  # Variable to store the last successful differential pressure
+    
+    # Build the network for the current time step
+    build_pp_net(pipes_data, junction_data, df_customer_power, time_step, valve_pos, sup_prsr, prsr_lift)
+
+    # Attempt to run the simulation until it converges or max attempts are reached
+    while not cond and attempt_count < max_attempts:
+        try:
+            print('-------------------------------------------------------------')
+            print(f"Time step: {time_step}, Initial valve position: {valve_pos}")
+            if attempt_count == 0:
+                # Initial run with the built network
+                last_successful_diff_prsr = run_simulation(time_step)
+            else:
+                # Update component values for subsequent attempts
+                update_component_values(valve_pos, supply_pressure, pressure_lift)
+                last_successful_diff_prsr = run_simulation(time_step)
+            
+            final_successful_valve_pos = valve_pos  # Store the final successful valve position
+            cond = True  # Set the condition to True indicating the simulation has converged
+            print(f"Valve position before adjustment: {valve_pos}")
+            final_successful_valve_pos = adjust_valve_position(time_step, valve_pos, supply_pressure, pressure_lift)
+            attempt_count += 1  # Increment the attempt count
+        except Exception as e:
+            print(f"Error in main loop: {e}")
+            valve_pos += 10  # Increase the valve position if an error occurs
+            print(f"Valve position increased to: {valve_pos}")
+            if valve_pos > 100.5:
+                valve_pos = 100.5  # Cap the valve position at 100.5%
+                valve_pos, pressure_lift, supply_pressure = increase_pressure_lift_and_supply(valve_pos, pressure_lift, supply_pressure, time_step)
+                if pressure_lift >= 6 and valve_pos >= 100.5:
+                    break  # Exit the loop if the pressure lift and valve position limits are reached
+            attempt_count += 1  # Increment the attempt count
+
+    # Track the final successful valve position
+    valve_pos = final_successful_valve_pos
+    valve_pos_track_list.append(valve_pos)
+    print('Final successful valve position is: ', valve_pos)
+
+    # Fix the differential pressure if needed
+    try:
+        fixed_diff_pressure = fix_differential_pressure(valve_pos, last_successful_diff_prsr, supply_pressure, pressure_lift, time_step)
+    except Exception as e:
+        print(f"Error in fixing differential pressure: {e}")
+
+# Calculate and print the total time taken for the simulation
+end_time = time.time()
+time_taken = end_time - start_time
+minutes = int(time_taken // 60)
+seconds = time_taken % 60
+print(f"Total time taken for the simulation: {minutes} minutes and {seconds:.2f} seconds")
+
+# Save the valve position tracking data to a CSV file
+valve_pos_track['valve_pos'] = valve_pos_track_list
+valve_pos_track.to_csv(rf'..\Results\valve_pos_track_{season_date_lower}.csv')

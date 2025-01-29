@@ -112,13 +112,68 @@ for index, row in consumer_data.iterrows():
                return_temp=row['return_temp'],
                mdot=row['mdot'],
                Demand=row['Demand'])
-          
 
-#### plot network
+    
+##################### PLOT ############     
+   
+### Supply/return edges
+for index, row in pipes_data.iterrows():
+    # Check the type of the starting node (from_junction)
+    start_node_type = G.nodes[row['from_junction']]['type'] if row['from_junction'] in G else None
+    
+    # Determine the edge type based on the starting node type
+    edge_type = 'supply' if start_node_type == 'producer' else 'return' if start_node_type == 'consumer' else 'unknown'
 
-# position = {node: data['pos'] for node, data in G.nodes(data=True)}
-# nx.draw(G, position, with_labels=True, node_color='lightblue', node_size=500, font_size=10)
-# plt.show()
+    G.add_edge(row['from_junction'], row['to_junction'], 
+               type=edge_type,  # Use the determined edge type
+               length_km=row['length_km'],
+               diameter_m=row['diameter_m'],
+               loss_coefficient=row['loss_coefficient'],
+               alpha_w_per_m2k=row['alpha_w_per_m2k'],
+               return_temp=row['return_temp'],
+               mdot=row['mdot'],
+               reynolds=row['reynolds'],
+               f_add=row['lambda'])
+
+# Consumer edges (assuming these are different from pipes)
+for index, row in consumer_data.iterrows():
+    G.add_edge(row['start'], row['end'], 
+               type='consumer',  # Assuming consumer edges have their own type
+               Consumer=row['Consumer'],
+               return_temp=row['return_temp'],
+               mdot=row['mdot'],
+               Demand=row['Demand'])
+
+# Prepare colors and sizes for nodes and edges
+node_colors = []
+node_sizes = []
+edge_colors = []
+
+for u, v, data in G.edges(data=True):
+    if data['type'] == 'supply':
+        edge_colors.append('red')
+    elif data['type'] == 'return':
+        edge_colors.append('blue')
+    else:
+        edge_colors.append('gray')  # Default color for other types, if needed
+
+for node, data in G.nodes(data=True):
+    if 'Consumer' in data and data['Consumer'] == 'consumer':
+        node_colors.append('yellow')
+        node_sizes.append(350)  # Size for consumer nodes
+    elif data.get('type') == 'producer':
+        node_colors.append('green')
+        node_sizes.append(700)  # Size for producer nodes (4 times larger than consumer)
+    else:
+        node_colors.append('lightblue')  # Default color for other nodes
+        node_sizes.append(250)  # Default size for other nodes
+
+# Draw the graph with specified edge colors and node attributes
+position = {node: data['pos'] for node, data in G.nodes(data=True)}
+nx.draw(G, position, with_labels=True, node_color=node_colors, node_size=node_sizes, font_size=12, edge_color=edge_colors)
+
+# Show the plot
+plt.show()
 
 ############################################################################################################################
 ############################################                                 ###############################################
@@ -824,10 +879,10 @@ with open(file_path, 'w') as file:
     
 ###########################################################        PLOT FINAL NETWORK             ###########################################################################
 
-#### Plot of the final Graph
-# position = {node: data['pos'] for node, data in G.nodes(data=True)}
-# nx.draw(G, position, with_labels=True, node_color='lightblue', node_size=500, font_size=10)
-# plt.show()
+### Plot of the final Graph
+position = {node: data['pos'] for node, data in G.nodes(data=True)}
+nx.draw(G, position, with_labels=True, node_color='lightblue', node_size=500, font_size=10)
+plt.show()
     
 
 ###########################################################        CONVERT NETWORK DATA           ###########################################################################

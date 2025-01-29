@@ -243,7 +243,7 @@ def branch_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
     
     input:
     :delay 1: delaytime of the shorter branch 
-    :delay 2: delay tiem of main brnach , that gets preserved
+    :delay 2: delay time of main brnach , that gets preserved
     :C1_supply , C1_return: Branch Nodes
     :C2_supply , C2_return: Leave Nodes (aggregated )
     :C3_supply , C3_return: Neighbor Nodes in Main Branch 
@@ -371,9 +371,9 @@ def branch_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
     return supply_edge_1_params, supply_edge_2_params , return_edge_1_params , return_edge_2_params , x_new_supply , y_new_supply, x_new_return,y_new_return
 
 ############################################################################################################################
-############################################                                 ###############################################
-############################################   BRANCH AGGREGATION FUNCTION   ###############################################
-############################################                                 ###############################################
+############################################                                      ##########################################
+############################################   SEGEMENTIAL AGGREGATION FUNCTION   ##########################################
+############################################                                      ##########################################
 ############################################################################################################################
 
 
@@ -390,7 +390,6 @@ def segmential_aggregation(G,N1,N2,N3):
     :edge_params
   
     """
-    
     ### aggregated length
     l_new = G[N1][N2]['length_km'] + G[N2][N3]['length_km']
  
