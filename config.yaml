@@ -1,0 +1,9 @@
+path_input:
+  xyz_path: "string"
+
+
+path_output:
+  xyz_path: "string"
+
+junctions:
+  xyz:

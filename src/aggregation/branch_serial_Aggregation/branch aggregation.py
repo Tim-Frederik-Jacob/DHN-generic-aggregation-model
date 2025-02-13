@@ -40,6 +40,9 @@ def nikuradse(Re, k, d):
 ##############################################                                     ########################################################
 ###########################################################################################################################################
 
+
+#! You usually dont want to have code outside of functions, its cleaner if you have to do it in the end of the file with if __name__ == "__main__"
+#! otherwise it will run all the time when calling the script
 # Construct the file path
 pipes_file_path = os.path.join(load_directory, 'pipes.csv')
 nodes_file_path = os.path.join(load_directory, 'nodes.csv')
@@ -715,7 +718,7 @@ while True:
                 
             elif any(node in descendants and H.degree(check_branch_node) == 3 for node in branch_nodes):
                 
-### the branch needs to be aggregated between 2 branch nodes , it must be ensured, that the delay time of the 
+### the branch needs to be aggregated between 2 branch nodes, it must be ensured, that the delay time of the 
 ### aggregated branch is shorter than the delaytime between the 2 branch_nodes
 
                 descendants_1  = nx.descendants(G,check_branch_node)

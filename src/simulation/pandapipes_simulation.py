@@ -12,8 +12,11 @@ import pandapipes.plotting as plot
 import os
 import time
 import matplotlib.pyplot as plt
+import sys
 from tqdm import tqdm
 
+#! You usally dont want to have code outside of functions, its cleaner if you have to do it in the end of the file with if __name__ == "__main__"
+#! otherwise it will run all the time when calling the script
 
 json_directory = r'h:\code\ma_jacob_tim\data'
 json_file_path = os.path.join(json_directory, 'directories.json')
@@ -21,6 +24,13 @@ with open(json_file_path, 'r') as json_file:
     directories = json.load(json_file)
 
 save_directory = directories['preprocessed_simulation_data']
+#! hard coded staff! is it also possible to reference without hard codeing 
+#!clean is to reference from the current_dir
+current_dir = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(os.path.join(current_dir, ".."))
+#! or also put it in an config.yaml file, then you dont need to define the paths every time
+#! load config.yaml
+# load_directory_aggreation = os.path.join(current_dir, '..', '..', "data", config["input_path"]["xyz"])
 
 ### aggregated data 
 
@@ -94,7 +104,7 @@ def build_pp_net(pipes, junctions, customer_power, time_step, valve_pos,supply_p
     pp.get_fluid(net).add_property('density',pp.FluidPropertyConstant(1000), overwrite=True, warn_on_duplicates=False)
     pp.get_fluid(net).add_property('viscosity',pp.FluidPropertyConstant(0.001002), overwrite=True, warn_on_duplicates=False)
 
-    #!######################################  Junctions  #############################################################################
+    #######################################  Junctions  #############################################################################
 
     T_init = 273.15 + 10 #Initial junction temperature
 
@@ -104,7 +114,7 @@ def build_pp_net(pipes, junctions, customer_power, time_step, valve_pos,supply_p
          
          pp.create_junction(net, pn_bar=1.0, tfluid_k=T_init, name=junct_name, index=Junction_ID, geodata=(x, y) ,type = pipetype ,note =note)
          
-    #!###################################   Network's default pipes   ##############################################################
+    ####################################   Network's default pipes   ##############################################################
 
     t_amb = 273.15 + 10 # Initial pipe ambient (ground) temperature
     
@@ -127,6 +137,7 @@ def build_pp_net(pipes, junctions, customer_power, time_step, valve_pos,supply_p
 
     # Function to calculate the mean positions
     def calculate_intermediate_position(row):
+        #! jede funktion kriegt einen Kommentar
         from_pos = positions.get(row['from_junction'])
         to_pos = positions.get(row['to_junction'])
 
@@ -149,7 +160,9 @@ def build_pp_net(pipes, junctions, customer_power, time_step, valve_pos,supply_p
         
             pp.create_junction(net, pn_bar=1.0, tfluid_k=T_init, name=junct_name, index=Junction_ID, geodata=(x, y), note='consumer intermediate')
          
-    for from_junct, to_junct, address in consumer_data[['from_junction', 'intermediate_junction','name']].apply(tuple, axis=1):
+    #! das kommt mehr als einmal vor daher parameter
+    #! keys = [ 'intermediate_junction','from_junction','Q_Watt','mdot','name']
+        for from_junct, to_junct, address in consumer_data[['from_junction', 'intermediate_junction','name']].apply(tuple, axis=1):
 
         if address in mdot_cons.columns:
             mdot = mdot_cons[address].iloc[time_step]
@@ -172,10 +185,10 @@ def build_pp_net(pipes, junctions, customer_power, time_step, valve_pos,supply_p
 
  
 
-
+    #! #! nur für wichtige Kommentare und Anmerkungen!
     #!############################################## Production plant  ######################################################################################
 
-    sup_idx = [493,495,320] # Supply junctions 
+    sup_idx = [493,495,320] # Supply junctions #!hard coded !config
     inter_idx=[499,500,501] # intermediate junctions
     rtn_idx = [494,496,408] # Return junctions of the producers
     plants = ['Gemeinschaftschule','Real Schule','Oil Boiler'] 
@@ -229,6 +242,7 @@ def run_simulation(time_step):
 
 
 def result_sim(time_step):
+    #! comment
     global save_directory
     
     # Ensure save_directory exists
