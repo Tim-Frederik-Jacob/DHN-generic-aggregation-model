@@ -1,6 +1,8 @@
 import numpy as np
 import networkx as nx
 import sys
+import pandas as pd
+import math
 
 EmpData_path= 'h:\code\ma_jacob_tim\data'
 sys.path.append(EmpData_path)
@@ -23,7 +25,33 @@ def Volume(d, l):
       # Calculate the radius from the diameter
     return V
 
-def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3_return):
+
+def find_closest_node(G, target_node):
+    # Get the position of the target node
+    target_pos = G.nodes[target_node]['pos']
+    
+    closest_node = None
+    closest_distance = float('inf')  # Initialize with infinity
+
+    # Iterate through all nodes in the graph
+    for node in G.nodes:
+        if node != target_node:  # Skip the target node itself
+            # Get the position of the current node
+            current_pos = G.nodes[node]['pos']
+            
+            # Calculate the Euclidean distance
+            distance = math.sqrt((current_pos[0] - target_pos[0]) ** 2 +
+                                 (current_pos[1] - target_pos[1]) ** 2)
+                                 
+            # Update closest node if this distance is smaller
+            if distance < closest_distance:
+                closest_distance = distance
+                closest_node = node
+
+    return closest_node
+
+#!######################################################## SERIAL AGGREGATION ##############################################################################
+def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3_return,Consumer_mapping,count_con):
     """
     performs serial Aggregation. C2 gets deleted. C1 , And C3 get updated to C1' and C3'
     
@@ -102,7 +130,7 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
     Demand_C3_new=mdot_new_C3*c_p*(G.nodes[C3_supply]['T_k']-T_C3_return_new)
 
     #new aggregated Demand for C1
-    Demand_C1_new=G[C1_supply][C1_return]['Demand']+G[C2_supply][C2_return]['Demand']+G[C3_supply][C3_return]['Demand']-Demand_C3_new   
+    Demand_C1_new= G[C1_supply][C1_return]['Demand']+G[C2_supply][C2_return]['Demand']+G[C3_supply][C3_return]['Demand']-Demand_C3_new   
 
     #New return temperature for C1
     T_C1_return_new= G.nodes[C1_supply]['T_k']-Demand_C1_new/(mdot_new_C1*c_p)
@@ -182,8 +210,8 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
 
     a_left= (Demand_C1_new-G[C1_supply][C1_return]['Demand'])/G[C2_supply][C2_return]['Demand']
     a_right= (Demand_C3_new-G[C3_supply][C3_return]['Demand'])/G[C2_supply][C2_return]['Demand']
-    C1_new = f"{G[C1_supply][C1_return]['Consumer']}'"
-    C3_new = f"{G[C3_supply][C3_return]['Consumer']}'"
+    C1_new = f"{G[C1_supply][C1_return]['aggregation_status']}'"
+    C3_new = f"{G[C3_supply][C3_return]['aggregation_status']}'"
     
     supply_edge_1_params = {
         'type': 'supply',     
@@ -208,24 +236,43 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
         'reynolds': Re_return_new,    
         'f_add': f_add_supply       
     }
-
+    
     C1_new_params = {
         'type': 'consumer', 
         'Consumer': C1_new ,
         'return_temp': T_C1_return_new, 
         'mdot': mdot_new_C1,
-        'Demand': Demand_C1_new 
-    }
-
-    C3_new_params = {
-        'type': 'consumer',  
-        'Consumer': C3_new,  
-        'mdot': mdot_new_C3,
-        'return_temp':T_C3_return_new,
-        'Demand': Demand_C3_new
+        'Demand': Demand_C1_new,
+        'name' : G[C1_supply][C1_return]['name'],
+        'aggregation_status': C1_new
     }
     
-    return  supply_edge_1_params, return_edge_2_params , C1_new_params, C3_new_params,C1_new,C3_new, a_left, a_right
+    C3_new_params = {
+        'type': 'consumer',  
+        'mdot': mdot_new_C3,
+        'return_temp':T_C3_return_new,
+        'Demand': Demand_C3_new,
+        'name' : G[C3_supply][C3_return]['name'],
+        'aggregation_status': C3_new
+    }
+    
+    Consumer_mapping.loc[count_con] = [G[C2_supply][C2_return]['type'], G[C1_supply][C1_return]['type'], G[C3_supply][C3_return]['type'], a_left ,a_right ,C1_new ,C3_new]   
+          ### remove aggregated edges 
+    G.remove_edge(C1_supply,C2_supply)
+    G.remove_edge(C2_supply,C3_supply)
+    G.remove_edge(C3_return,C2_return)
+    G.remove_edge(C2_return,C1_return)
+    G.remove_edge(C1_supply,C1_return)
+    G.remove_edge(C3_supply,C3_return)
+    # Create new edges with parameters
+    G.add_edge(C1_supply, C3_supply, **supply_edge_1_params)
+    G.add_edge(C3_return, C1_return, **return_edge_2_params)
+    G.add_edge(C1_supply, C1_return, **C1_new_params)
+    G.add_edge(C3_supply, C3_return, **C3_new_params)
+    G.remove_node(C2_supply)
+    G.remove_node(C2_return)
+    
+    return 
 
 
 
@@ -237,7 +284,7 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
 
 
 
-def branch_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3_return,delay_1,delay_2):
+def branch_aggregation(G, C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3_return,delay_1,delay_2):
     """
     performs Branch aggregation of a branch with 1 leave.
     
@@ -255,8 +302,6 @@ def branch_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
     :C3_new_params
     :C1_new: C1 + apostrophe
     :C3_new: C3 + apostrophe
-    :a_left: fraction of aggregated load added to left consumer
-    :a_right: fraction of aggregated load added to right consumer
     """
 ############################################     NEW PIPE GEOMETRY        ############################################
 
@@ -291,7 +336,7 @@ def branch_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
     Re_new_p1_supply = v_new_p1_supply * d_new_p1/(ED.viscosity_water(G.nodes[C1_supply]['T_k']))*1000000
     
     v_new_p2_supply = 4*mdot_new_p2/(np.pi*ED.rho_water(G.nodes[C2_supply]['T_k'])*1000*d_new_p2**2)
-    Re_new_p2_supply = v_new_p1_supply * d_new_p2/(ED.viscosity_water(G.nodes[C2_supply]['T_k']))*1000000
+    Re_new_p2_supply = v_new_p2_supply * d_new_p2/(ED.viscosity_water(G.nodes[C2_supply]['T_k']))*1000000
     
     v_new_p1_return = 4*mdot_new_p1/(np.pi*ED.rho_water(G.nodes[C1_return]['T_k'])*1000*d_new_p1**2)
     Re_new_p1_return = v_new_p1_return * d_new_p1/(ED.viscosity_water(G.nodes[C1_return]['T_k']))*1000000
@@ -367,8 +412,19 @@ def branch_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
         'f_add': f_add_p2_return
     }
  
-
-    return supply_edge_1_params, supply_edge_2_params , return_edge_1_params , return_edge_2_params , x_new_supply , y_new_supply, x_new_return,y_new_return
+    G.remove_edge(C1_supply,C2_supply)
+    G.remove_edge(C1_supply,C3_supply)
+    G.remove_edge(C3_return,C1_return)
+    G.remove_edge(C2_return,C1_return)
+    
+    G.nodes[C2_supply]['pos'] = (x_new_supply,y_new_supply)
+    G.nodes[C2_return]['pos'] = (x_new_return,y_new_return)
+    
+    G.add_edge(C1_supply, C2_supply, **supply_edge_1_params)
+    G.add_edge(C2_supply, C3_supply, **supply_edge_2_params)
+    G.add_edge(C2_return, C1_return, **return_edge_1_params)
+    G.add_edge(C3_return, C2_return, **return_edge_2_params)
+    return None
 
 ############################################################################################################################
 ############################################                                      ##########################################
@@ -383,7 +439,7 @@ def segmential_aggregation(G,N1,N2,N3):
     
     input:
     N1 : Starting Node 
-    N2 : Middle NOde (aggregated)
+    N2 : Middle Node (aggregated)
     N3 : End node
 
     output:
@@ -410,5 +466,73 @@ def segmential_aggregation(G,N1,N2,N3):
         'mdot':mdot_new,  
              
     }
+  # Remove the edges and add a new edge with aggregated parameters
+    G.remove_edge(N1, N2)
+    G.remove_edge(N2, N3)
+    G.add_edge(N1, N3, **edge_params)
+    
+    # Remove the current node
+    G.remove_node(N2)
+    
+    return  
 
-    return  edge_params
+
+def branch_node_aggregation(G,B_sup, C_sup):
+    """
+    #*replaces the branch node  it with the next succesive consumer node 
+    the coordinates of the consumer node replaces the the branch node . This ensures that all brnach nodes all also consumer nodes for further aggregation process
+    
+    input:
+    B_sup : Branch Node supply (remains)
+    C_sup : Consumer Node supply (gets aggreagted)
+    
+
+    output:
+    -
+  
+    """
+    # set up mini network 
+    for neighbor in G.successors(C_sup):
+        if G[C_sup][neighbor]['type'] == 'consumer':
+            C_ret= neighbor
+    B_ret= find_closest_node(G,B_sup)
+    C_sup_pred= list(G.predecessors(C_sup))[0]
+    C_ret_succ= list(G.successors(C_ret))[0]
+    
+    consumer_edge_params = G[C_sup][C_ret]
+    G.add_edge(B_sup, B_ret, **consumer_edge_params)
+
+    new_sup_edge_params = {
+        'type': G.nodes[C_sup]['type'],     
+        'length_km': G[C_sup][B_sup]['length_km'] + G[C_sup_pred][C_sup]['length_km'],
+        'diameter_m':(G[C_sup][B_sup]['diameter_m'] + G[C_sup_pred][C_sup]['diameter_m'])/2,
+        'loss_coefficient':G[C_sup][B_sup]['loss_coefficient'],
+        'alpha_w_per_m2k': (G[C_sup][B_sup]['alpha_w_per_m2k']+G[C_sup_pred][C_sup]['alpha_w_per_m2k'])/2,
+        'return_temp': G[C_sup_pred][C_sup]['return_temp'],
+        'mdot':G[C_sup_pred][C_sup]['mdot'],         
+    }
+    
+    new_ret_edge_params = {
+        'type': G.nodes[C_ret]['type'],     
+        'length_km': G[B_ret][C_ret]['length_km'] + G[C_ret][C_ret_succ]['length_km'],
+        'diameter_m':(G[B_ret][C_ret]['diameter_m'] + G[C_ret][C_ret_succ]['diameter_m'])/2,
+        'loss_coefficient':G[B_ret][C_ret]['loss_coefficient'],
+        'alpha_w_per_m2k': (G[B_ret][C_ret]['alpha_w_per_m2k']+G[C_ret][C_ret_succ]['alpha_w_per_m2k'])/2,
+        'return_temp': G[C_ret][C_ret_succ]['return_temp'],
+        'mdot':G[C_ret][C_ret_succ]['mdot'],  
+    }
+    
+    G.remove_edge(C_sup_pred,C_sup)
+    G.remove_edge(C_sup,B_sup)
+    G.remove_edge(B_ret,C_ret)
+    G.remove_edge(C_ret,C_ret_succ)
+    G.remove_edge(C_sup,C_ret)
+    G.add_edge(C_sup_pred, B_sup, **new_sup_edge_params)
+    G.add_edge(B_ret, C_ret_succ, **new_ret_edge_params)   
+    G.remove_node(C_sup)
+    G.remove_node(C_ret)
+    G.nodes[B_sup]['note']='consumer'
+    G.nodes[B_ret]['note']='consumer'
+    
+    return  
+

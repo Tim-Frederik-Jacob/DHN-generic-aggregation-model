@@ -7,7 +7,7 @@ from_junction,to_junction,type,Q_Watt,mdot,name
 13,169,consumer,34230.15133876601,0.183,Realschule_Egerstrasse_3
 14,171,consumer,54187.66006984866,0.3933,Egerstrasse_1
 16,172,consumer,321739.2316647264,1.9299,Stettiner-Strasse_7_Keller
-18,174,consumer,0.0,0.0001,Oberrheingymnasium
+17,175,consumer,0.0,0.0001,Oberrheingymnasium
 20,176,consumer,388264.2607683353,2.5609,Pflegeheim_Landkreis
 24,181,consumer,12460.720614294152,0.1191,Gustave-Fecht-Strasse_6
 25,183,consumer,4672.770230360306,0.0419,Otto-Boll-Strasse_11_9
@@ -41,8 +41,8 @@ from_junction,to_junction,type,Q_Watt,mdot,name
 104,262,consumer,50706.00139567341,0.1643,Messeplatz_Bognor-Regis_Breslauer_Strasse
 110,267,consumer,20950.383810188418,0.0689,Schillerstrasse_14
 112,270,consumer,11335.473365899044,0.0001,Schillerstrasse_16
-115,271,consumer,8602.814608048384,0.0588,Bühlstrasse_11_2
 116,274,consumer,6072.575017445917,0.0416,Bühlstrasse_9-3
+118,275,consumer,8602.814608048384,0.0588,Bühlstrasse_11_2
 119,277,consumer,133596.65038381022,0.5918,Messeplatz
 121,279,consumer,10930.635031402651,0.0001,Schillerstrasse_4
 123,281,consumer,9817.329611537569,0.0433,Schillerstrasse_6_a
@@ -52,7 +52,7 @@ from_junction,to_junction,type,Q_Watt,mdot,name
 132,288,consumer,41495.92928588044,0.2445,Schillerstrasse_3
 137,295,consumer,7793.137939055595,0.0001,Sternenschanzstrasse_37
 139,297,consumer,506.0479181204931,0.0068,Sternenschanzstrasse_39
-142,298,consumer,20950.383810188418,0.0992,Humboldtstrasse_1
+141,299,consumer,20950.383810188418,0.0992,Humboldtstrasse_1
 143,301,consumer,13258.45545475692,0.0585,Müllheimer-Strasse_13
 145,302,consumer,70644.28936962083,0.4006,Müllheimer-Strasse_4
 149,307,consumer,0.0,0.3663,Rathausplatz_1
@@ -61,7 +61,7 @@ from_junction,to_junction,type,Q_Watt,mdot,name
 317,405,consumer,15922.031896042528,0.1907,Otto-Boll-Strasse_10
 327,416,consumer,136678.69615832364,0.4545,Stettiner-Strasse_12
 333,422,consumer,9345.540460720613,0.0545,Otto-Boll-Strasse_12
-345,436,consumer,0.0,0.0001,Breslauer-Strasse_25
+341,432,consumer,0.0,0.0001,Breslauer-Strasse_25
 370,475,consumer,11234.263782274948,0.0447,Goethestrasse_2
 372,462,consumer,9412.491277041172,0.0567,Goethestrasse_2_1
 381,468,consumer,145000.0,3.2371,Hauptstrasse_293-299

@@ -3,30 +3,30 @@
 #%%Libraries
 import pandapipes as pp
 from pandapipes.component_models import Pipe
+import json
 import pandas as pd
 from pandapipes import networks
 import numpy as np
-import geopandas 
 from shapely.geometry import MultiPoint, LineString, Point
 import pandapipes.plotting as plot
 import os
 import time
+import matplotlib.pyplot as plt
 from tqdm import tqdm
 
 
-total_time_steps = 1  # len(df_customer_power)
+json_directory = r'h:\code\ma_jacob_tim\data'
+json_file_path = os.path.join(json_directory, 'directories.json')
+with open(json_file_path, 'r') as json_file:
+    directories = json.load(json_file)
 
+save_directory = directories['preprocessed_simulation_data']
 
-
-load_directory_aggreation = r'H:\code\ma_jacob_tim\data\inputs\networkx_Weil_amRhein\agg_50_percent'
-load_directory_measurements = r'h:\code\ma_jacob_tim\data\inputs\pp_simulation_Weil_am_Rhein\Dec_13'
-save_directory = r'h:\code\ma_jacob_tim\data\outputs\Weil_am_Rhein\Simulation_agg_V0'
-load_pressure_lift_directory = r'h:\code\ma_jacob_tim\data\inputs\pp_simulation_Weil_am_Rhein'
 ### aggregated data 
 
-pipes_file_path = os.path.join(load_directory_aggreation, 'aggregated_pipe_data.csv')
-nodes_file_path = os.path.join(load_directory_aggreation, 'aggregated_node_data.csv')
-consumer_file_path = os.path.join(load_directory_aggreation, 'aggregated_consumer_data.csv')
+pipes_file_path = os.path.join(directories['preprocessed_Network_data'], 'aggregated_pipe_data.csv')
+nodes_file_path = os.path.join(directories['preprocessed_Network_data'], 'aggregated_node_data.csv')
+consumer_file_path = os.path.join(directories['preprocessed_Network_data'], 'aggregated_consumer_data.csv')
 
 pipes_data = pd.read_csv(pipes_file_path)   
 junction_data = pd.read_csv(nodes_file_path)   
@@ -34,11 +34,11 @@ consumer_data = pd.read_csv(consumer_file_path)
 
 ### measured data 
 
-supply_temp_prod_file_path = os.path.join(load_directory_measurements, 'producer_supply_temperature_dec13.csv')
-mdot_prod_file_path = os.path.join(load_directory_measurements, 'producer_supply_flowrate_dec13.csv')
-mdot_cons_file_path = os.path.join(load_directory_measurements, 'consumer_flowrate_proportional_split_dec13.csv')
-df_customer_power_file_path = os.path.join(load_directory_measurements, 'consumer_demand_proportional_split_dec13.csv')
-consumer_supply_temp_file_path = os.path.join(load_directory_measurements, 'consumer_sup_temp_dec13.csv')
+supply_temp_prod_file_path = os.path.join(directories['measurement_data'], 'producer_supply_temperature_dec13.csv')
+mdot_prod_file_path = os.path.join(directories['measurement_data'], 'producer_supply_flowrate_dec13.csv')
+mdot_cons_file_path = os.path.join(directories['measurement_data'], 'consumer_flowrate_proportional_split_dec13.csv')
+df_customer_power_file_path = os.path.join(directories['measurement_data'], 'consumer_demand_proportional_split_dec13.csv')
+consumer_supply_temp_file_path = os.path.join(directories['measurement_data'], 'consumer_sup_temp_dec13.csv')
 
 supply_temp_prod = pd.read_csv(supply_temp_prod_file_path)
 mdot_prod = pd.read_csv(mdot_prod_file_path).replace(0, 0.0001).round(4) #replaced 0 flowrate instances with 0.0001 to avoid simulation error
@@ -46,15 +46,14 @@ mdot_cons = (pd.read_csv(mdot_cons_file_path).rename(columns=lambda x: x.replace
 df_customer_power = (pd.read_csv(df_customer_power_file_path).rename(columns=lambda x: x.replace('ß', 'ss')).fillna(0)) # filled empty cells with 0
 df_consumer_supply_temp = (pd.read_csv(consumer_supply_temp_file_path).rename(columns=lambda x: x.replace('ß', 'ss')).fillna(0)) # filled empty cells with 0
 
-total_time_steps = 1  # len(df_customer_power)
+total_time_steps = len(df_customer_power)
 
 #%%  Functions
+pressure_directory =directories['Original_simulation_results']
+pressure_data = pd.read_csv(f'{pressure_directory}\\updated_df_junc_prsr.csv' ,usecols=[445,446],skiprows=1)
 
-pressure_data = pd.read_csv(f'{load_pressure_lift_directory}\\updated_df_junc_prsr.csv' ,usecols=[445,446],skiprows=1)
 
-
-
-def build_pp_net(pipes, junctions, customer_power, x, valve_pos,supply_pressure, pressure_lift):
+def build_pp_net(pipes, junctions, customer_power, time_step, valve_pos,supply_pressure, pressure_lift):
 
     """
     * build_pp_net is the main function which defines all the components and creates the network in Pandapipes
@@ -65,6 +64,8 @@ def build_pp_net(pipes, junctions, customer_power, x, valve_pos,supply_pressure,
 
     :param df_geo_junctions: All the junction information (except the newly created perpendicular pipes junctions) of the Weil am Rhein network
     :type df_geo_junctions: pandas Dataframe 
+    
+    :param time_step: current time step, necessary for updating massflow and demand
 
     :param df_customer_power: The load profile data of the consumers
     :type df_customer_power: pandas Dataframe 
@@ -97,26 +98,28 @@ def build_pp_net(pipes, junctions, customer_power, x, valve_pos,supply_pressure,
 
     T_init = 273.15 + 10 #Initial junction temperature
 
-    for Junction_ID, p_bar, T_k, x, y, type, note in junction_data[['geo_ID', 'p_bar', 'T_k', 'x', 'y', 'type', 'note']].itertuples(index=False):
+    for Junction_ID, p_bar, T_k, x, y, pipetype, note in junction_data[['geo_ID', 'p_bar', 'T_k', 'x', 'y', 'type', 'note']].itertuples(index=False):
     
          junct_name = 'J' + str(Junction_ID)
          
-         pp.create_junction(net, pn_bar=1.0, tfluid_k=T_init, name=junct_name, index=Junction_ID, geodata=(x, y) ,type = type ,note =note)
+         pp.create_junction(net, pn_bar=1.0, tfluid_k=T_init, name=junct_name, index=Junction_ID, geodata=(x, y) ,type = pipetype ,note =note)
          
     #!###################################   Network's default pipes   ##############################################################
 
     t_amb = 273.15 + 10 # Initial pipe ambient (ground) temperature
     
-    for from_junct, to_junct,type,length_km,diameter_m,loss_coefficient,heat_transmission_coefficient,note \
+    for from_junct, to_junct,type,length_km,diameter_m,loss_coefficient,heat_transfer_coef,note\
             in pipes_data[[ 'from_junction','to_junction', 'type','length_km','diameter_m','loss_coefficient','alpha_w_per_m2k','note']].apply(tuple, axis=1):
         
         
         pp.create_pipe_from_parameters(net, from_junction = from_junct, to_junction= to_junct, length_km= length_km, diameter_m=diameter_m,
-                                        k_mm=0.01,loss_coefficient=0, sections=1, alpha_w_per_m2k=heat_transmission_coefficient, text_k=t_amb, 
-                                        name=note)
+                                        k_mm=0.01,loss_coefficient=loss_coefficient, sections=1, alpha_w_per_m2k=heat_transfer_coef, text_k=t_amb, 
+                                        name=note, type=type)
     
 
- #!####################### Consumer heat exchanger and flow control  ############################################
+    #!####################### Consumer heat exchanger and flow control  ############################################
+ 
+    # TODO: mapping from aggregated consumer data to  measurement flowrates
     
     consumer_data['intermediate_junction'] = range(600, 600 + len(consumer_data))
 
@@ -134,32 +137,40 @@ def build_pp_net(pipes, junctions, customer_power, x, valve_pos,supply_pressure,
             return pd.Series([intermediate_x, intermediate_y])
         return pd.Series([None, None])
 
-    # Apply the function to add new columns for the positions
     consumer_data[['intermediate_x', 'intermediate_y']] = consumer_data.apply(calculate_intermediate_position, axis=1)
-    # Apply the function to add new columns for the positions
-    consumer_data[['intermediate_x', 'intermediate_y']] = consumer_data.apply(calculate_intermediate_position, axis=1)
+    #consumer_data[['intermediate_x', 'intermediate_y']] = consumer_data.apply(calculate_intermediate_position, axis=1)
 
     # Create a new DataFrame for intermediate junctions
     intermediate_junctions = consumer_data[['intermediate_junction', 'intermediate_x', 'intermediate_y']].copy()
     intermediate_junctions.columns = ['ID', 'x', 'y']
-    
     for Junction_ID, x, y in intermediate_junctions[['ID','x', 'y']].itertuples(index=False):
         
             junct_name = 'J' + str(Junction_ID)
         
             pp.create_junction(net, pn_bar=1.0, tfluid_k=T_init, name=junct_name, index=Junction_ID, geodata=(x, y), note='consumer intermediate')
+         
+    for from_junct, to_junct, address in consumer_data[['from_junction', 'intermediate_junction','name']].apply(tuple, axis=1):
 
+        if address in mdot_cons.columns:
+            mdot = mdot_cons[address].iloc[time_step]
+        else:
+            mdot = 0.0001
+        pp.create_flow_control(net, from_junction=from_junct,
+                                to_junction=to_junct, controlled_mdot_kg_per_s=mdot,diameter_m=25e-3, 
+                                control_active= True, in_service=True, name=address) # creating consumer flow control
 
-    for from_junct, to_junct,demand,mdot,name in consumer_data[[ 'intermediate_junction','from_junction','Q_Watt','mdot','name']].apply(tuple, axis=1):
         
+    for from_junct,to_junct,address in consumer_data[['intermediate_junction','to_junction','name']].apply(tuple, axis=1):
+       
+        if address in df_customer_power.columns:
+            demand = (df_customer_power[address].iloc[time_step])*1000 #in Watts
+        else:
+            demand = 0   
         pp.create_heat_exchanger(net, from_junction=from_junct,
                                 to_junction=to_junct, diameter_m=25e-3,
-                                qext_w=demand, loss_coefficient=0, name=name) # consumer hex creation
+                                qext_w=demand, loss_coefficient=0, name=address) # consumer hex creation
 
-    for from_junct, to_junct,demand,mdot,name in consumer_data[[ 'to_junction','intermediate_junction','Q_Watt','mdot','name']].apply(tuple, axis=1):
-        
-        pp.create_flow_control(net, from_junction=from_junct,
-                                to_junction=to_junct, controlled_mdot_kg_per_s=mdot,diameter_m=25e-3, control_active= True, in_service=True, name=name) # creating consumer flow control
+ 
 
 
     #!############################################## Production plant  ######################################################################################
@@ -173,36 +184,26 @@ def build_pp_net(pipes, junctions, customer_power, x, valve_pos,supply_pressure,
     for idx, (sup_idx,inter_idx, rtn_idx, plant, prsr) in enumerate(zip(sup_idx,inter_idx, rtn_idx, plants, Prsr_supplier_bar), start=1):
         mdot = mdot_prod[plant].iloc[time_step] #Producer mass flow rate from the measurement data
         t_supply = supply_temp_prod[plant].iloc[time_step] #Producer supply temperature from the measurement data
-        print(plant, mdot)
+        print(plant, mdot,  t_supply)
 
         prod_pump = pp.create_circ_pump_const_mass_flow(net, return_junction = rtn_idx, flow_junction= inter_idx ,
-                                                  p_flow_bar = prsr, mdot_flow_kg_per_s = mdot, t_flow_k=t_supply, type ='pt' ,
+                                                  p_flow_bar = prsr, mdot_flow_kg_per_s = mdot, t_flow_k=t_supply, type ='pt',
                                                    name=plant) # circulation pump mass creation
         flwctrl_prod_idx = pp.create_flow_control(net, from_junction=inter_idx,
                                             to_junction=sup_idx, controlled_mdot_kg_per_s=mdot,
                                             diameter_m=25e-3, control_active= True,
                                             in_service=True, name=plant) # flow control creation
-    x=time_step
-    mdot = mdot_prod[plant].iloc[int(x)] #Producer mass flow rate from the measurement data
-    t_supply = supply_temp_prod[plant].iloc[x] #Producer supply temperature from the measurement data
+   
     t_supply_buffer = supply_temp_prod['HZ_Römerstrasse'].iloc[time_step] #biomass boiler supply temperature
-    buffer_pump = pp.create_circ_pump_const_pressure(net, return_junction= 498, flow_junction= 497, p_flow_bar= supply_pressure, plift_bar=pressure_lift, t_flow_k= t_supply_buffer,
+    buffer_pump = pp.create_circ_pump_const_pressure(net, return_junction= 497, flow_junction= 498, p_flow_bar= supply_pressure, plift_bar=pressure_lift, t_flow_k= t_supply_buffer,
                                                 name='Romerstrasse_buffer_pump', in_service=True) # creating pressure pump
     
-    # #plotting the  network
-    # if x == 1: 
-    #     plot.simple_plot(net, plot_sinks=True, plot_sources=True,
-    #                     sink_size=0, source_size=0, valve_size=0, pump_size= 0.08, pump_color='green', flow_control_size=0.15,flow_control_color='red',
-    #                     heat_exchanger_color='black', heat_exchanger_size=0.08,
-    #                     junction_size=0.01)
 
-
-    # return net
 
         
 def run_simulation(time_step):  
     """
-    * Function to run the pipeflow, calculate the differential pressure at the farthest consumer (in Müllheimer_str. 4) and execute the result function to export results as csv files
+    
 
     ' Parameters
     :param time_step: Current timestep/ Iterator in the timeseries simulation
@@ -311,11 +312,6 @@ def result_sim(time_step):
 
 
 
-
-
-
-
-
 #%% Other variables for result extraction
 
 # Dataframe list to create the result csv files 
@@ -342,8 +338,8 @@ for time_step in tqdm(range(0, total_time_steps), desc="Simulation Progress"):
     valve_pos = 0.5  # Initial valve position
     attempt_count = 0  # Counter for the number of attempts to run the simulation
     max_attempts = 1  # Maximum number of attempts to run the simulation
-    sup_prsr = pressure_data.iloc[time_step, 1]  
-    prsr_lift = 3.5 # pressure_data.iloc[time_step, 1] - pressure_data.iloc[time_step, 0]  - 6
+    sup_prsr = pressure_data.iloc[time_step, 1] 
+    prsr_lift = pressure_data.iloc[time_step, 1] - pressure_data.iloc[time_step, 0] 
     final_successful_valve_pos = None  # Variable to store the final successful valve position
     last_successful_diff_prsr = None  # Variable to store the last successful differential pressure
     
@@ -359,17 +355,10 @@ seconds = time_taken % 60
 print(f"Total time taken for the simulation: {minutes} minutes and {seconds:.2f} seconds")
 
 
-##### save data 
-
-load_directory_aggreation = r'h:\code\ma_jacob_tim\data\outputs\Weil_am_Rhein\Simulation_agg_V0'
-save_directory = r'h:\code\ma_jacob_tim\data\outputs\Weil_am_Rhein\Simulation_agg_V0\result_plot'
-load_directory_measurements = r'h:\code\ma_jacob_tim\data\inputs\pp_simulation_Weil_am_Rhein'
-save_directory_measurements = r'h:\code\ma_jacob_tim\data\inputs\pp_simulation_Weil_am_Rhein'
-
 # Load the DataFrames
-df_junc_index = pd.read_csv(f'{load_directory_aggreation}\\df_junc_index.csv')
-df_junc_temp = pd.read_csv(f'{load_directory_aggreation}\\df_junc_temp.csv', header=None)
-df_junc_prsr = pd.read_csv(f'{load_directory_aggreation}\\df_junc_prsr.csv', header=None)
+df_junc_index = pd.read_csv(f'{save_directory}\\df_junc_index.csv')
+df_junc_temp = pd.read_csv(f'{save_directory}\\df_junc_temp.csv', header=None)
+df_junc_prsr = pd.read_csv(f'{save_directory}\\df_junc_prsr.csv', header=None)
 
 # Extract the names from df_junc_index
 junction_names = df_junc_index['name'].values
@@ -387,20 +376,48 @@ df_junc_prsr = pd.DataFrame(np.vstack([junction_names, df_junc_prsr.values]),
 df_junc_prsr = df_junc_prsr.drop(index=[0])
 df_junc_temp = df_junc_temp.drop(index=0)
 
+
+
 df_junc_temp.to_csv(f'{save_directory}\\updated_df_junc_temp.csv', index=False)
 df_junc_prsr.to_csv(f'{save_directory}\\updated_df_junc_prsr.csv', index=False)
-# %%
-### check supply difference at a certain consumer to setting
-# medium distance
-check_supply_temp_measured = df_consumer_supply_temp.loc[1, 'Bühlstrasse_11_2'] ### Junction is J271 (116)
-check_supply_temp_sim = df_junc_temp.iloc[1,116]-278.15
 
-temp_diff = check_supply_temp_measured - check_supply_temp_sim
-print(f'Bühlstrasse_11_2 difference is:  {temp_diff} K')
+df_junction_geodata = net.junction_geodata
+df_junction_geodata.to_csv(f'{save_directory}\\df_junc_geodata.csv', index=False)
 
-# far distance
-check_supply_temp_measured = df_consumer_supply_temp.loc[1, 'Semmelweissstrasse_11-19'] ### Junction is J102 (44)
-check_supply_temp_sim = df_junc_temp.iloc[1,44]-278.15
-temp_diff = check_supply_temp_measured - check_supply_temp_sim
-print(f'Semmelweißstrasse_11-19 difference is:  {temp_diff} K')
+df_flow_control_index = net.flow_control
+df_flow_control_index.to_csv(f'{save_directory}\\df_flow_control_index.csv', index=False)
 
+
+# plot.simple_plot(net, plot_sinks=True, plot_sources=True,
+#                      sink_size=0, source_size=0, valve_size=0, pump_size= 0.03, pump_color='green', flow_control_size=0.03,flow_control_color='red',
+#                      heat_exchanger_color='black', heat_exchanger_size=0.03,
+#                      junction_size=0.01)
+
+
+load_directory = directories['preprocessed_simulation_data']
+load_measurements_directory = directories['measurement_data']
+
+pres_pump_massflow = pd.read_csv(os.path.join(load_directory, 'df_pump_massflow.csv'))
+mass_pump_massflow = pd.read_csv(os.path.join(load_measurements_directory, 'producer_supply_flowrate_dec13.csv'))
+consumer_massflow = pd.read_csv(os.path.join(load_directory, 'df_hex_mdot_from.csv'))
+consumer_massflow['sum']= consumer_massflow.sum(axis=1)
+mass_pump_massflow['sum']=mass_pump_massflow.iloc[:, 1:].sum(axis=1)
+massflow = pd.DataFrame()
+massflow['mass_pump']= mass_pump_massflow['sum']
+massflow['pres_pump']= pres_pump_massflow
+massflow['producer_sum'] = mass_pump_massflow['sum'] + pres_pump_massflow.iloc[:, 0]
+massflow['consumer'] = consumer_massflow['sum']
+massflow.index = range(0, len(massflow))
+
+
+# Plotting
+plt.figure(figsize=(10, 5))
+plt.plot(massflow.index, massflow['pres_pump'], label='Pressure Pump', color='blue')
+plt.plot(massflow.index, massflow['consumer'], label='Consumer_sum', color='orange')
+plt.plot(massflow.index, massflow['producer_sum'], label='producer_sum', color='green')
+plt.title('massflowrates')
+plt.xlabel('Timestep')
+plt.ylabel('Massflow kg/s')
+plt.legend()
+plt.grid()
+plt.show()

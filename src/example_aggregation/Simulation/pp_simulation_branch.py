@@ -209,11 +209,11 @@ result_junction = pd.concat([result_junction, junction_geodata,junction_type], a
 # Display the updated DataFrame
 #print(result_junction)
 
-
-pipes_data = pd.concat([setup_pipes, result_pipes], axis=1)
-pipes_data.to_csv(os.path.join(common_directory, 'pipes.csv'))
-result_junction.to_csv(os.path.join(common_directory, 'nodes.csv'))
-result_consumer.to_csv(os.path.join(common_directory, 'consumer.csv'))
+print(junction_geodata)
+# pipes_data = pd.concat([setup_pipes, result_pipes], axis=1)
+# pipes_data.to_csv(os.path.join(common_directory, 'pipes.csv'))
+# result_junction.to_csv(os.path.join(common_directory, 'nodes.csv'))
+# result_consumer.to_csv(os.path.join(common_directory, 'consumer.csv'))
 
 
 

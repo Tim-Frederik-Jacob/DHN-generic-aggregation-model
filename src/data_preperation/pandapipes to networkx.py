@@ -162,11 +162,11 @@ for index, row in pipes_data.iterrows():
         pipes_data.at[index, 'mdot'] = abs(row['mdot'])
 
 
-
+pipes_data.to_csv(os.path.join(save_directory, 'pipes_data.csv'), index=False)
 ###############################################################        CONSUMER              #########################################
 
 
-pipes_data.to_csv(os.path.join(save_directory, 'pipes_data.csv'), index=False)
+
 
 heatexchanger_raw_file_path = os.path.join(load_directory, 'df_hex_index.csv')
 heatexchanger_raw = pd.read_csv(heatexchanger_raw_file_path)

@@ -15,8 +15,9 @@ sys.path.append(EmpData_path)
 import EmpData as ED
 
 
-load_directory = r'h:\code\ma_jacob_tim\data\inputs\simulation_minimal_example'
-save_directory = r'h:\code\ma_jacob_tim\data\outputs\branch_aggregation_example'
+
+load_directory = r'h:\code\ma_jacob_tim\data\minimal example\original_network_simulation_results'
+save_directory = r'h:\code\ma_jacob_tim\data\minimal example\aggregated_network_data'
 c_p = 4186 #J/kg·°C
 T_ambient = 273.15 + 10 #°C
 
