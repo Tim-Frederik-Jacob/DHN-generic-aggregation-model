@@ -35,13 +35,13 @@ save_directory = directories['aggregated_Network_data']
 
 
 
-time_step = 30
+time_step = 34  # this time step has the least demandless consumers (3 out of 58 consumers )
 # TODO lastfall mit den meisten Consumern mit demand != 0 wählen 
 # TODO function für daten einlesen und ausgabe
 
 
 nodes_data,pipes_data,consumer_data = pandapipes_to_networkx(load_directory,time_step)
-#TODO check for Liegnitzer-Weg_8_Keller which doesnt have any data until timestep 62 
+
 
 #!######################################       SET UP GRAPH FROM PP DATA       ######################################################
 
@@ -99,13 +99,13 @@ def plot_graph(G):
         elif data['type'] == 'return':
             edge_colors.append('blue')
         elif data['type'] == 'consumer':
-            edge_colors.append('yellow')    
+            edge_colors.append('orange')    
         else:
             edge_colors.append('gray')  # Default color for other types, if needed
             
     for node, data in G.nodes(data=True):
         if data['note'] == 'consumer':
-            node_colors.append('yellow')
+            node_colors.append('orange')
             node_sizes.append(350) 
         elif isinstance(data['note'], str) and 'producer' in data['note'].lower() and 'intermediate' in data['note'].lower():
             node_colors.append('purple')
@@ -120,6 +120,49 @@ def plot_graph(G):
     # Draw the graph with specified edge colors and node attributes
     position = {node: data['pos'] for node, data in G.nodes(data=True)}
     nx.draw(G, position, with_labels=True, node_color=node_colors, node_size=node_sizes, font_size=12, edge_color=edge_colors)
+    
+    # Show the plot
+    plt.show()
+    
+
+def plot_graph_with_legend(G):
+    # Create lists for node colors and sizes
+    node_colors = []
+    node_sizes = []
+    edge_colors = []
+    
+    for u, v, data in G.edges(data=True):
+        if data['type'] == 'supply':
+            edge_colors.append('red')
+        elif data['type'] == 'return':
+            edge_colors.append('blue')
+        elif data['type'] == 'consumer':
+            edge_colors.append('orange')    
+        else:
+            edge_colors.append('gray')  # Default color for other types, if needed
+            
+    for node, data in G.nodes(data=True):
+        if data['note'] == 'consumer':
+            node_colors.append('orange')
+            node_sizes.append(350) 
+        elif isinstance(data['note'], str) and 'producer' in data['note'].lower() and 'intermediate' in data['note'].lower():
+            node_colors.append('purple')
+            node_sizes.append(250)  
+        elif isinstance(data['note'], str) and 'producer' in data['note'].lower():
+            node_colors.append('green')
+            node_sizes.append(700) 
+        else:
+            node_colors.append('lightblue') 
+            node_sizes.append(250)  
+    red_patch = plt.Line2D([0], [0], marker='o', color='w', label='Supply pipes', markerfacecolor='red', markersize=10)
+    blue_patch = plt.Line2D([0], [0], marker='o', color='w', label='Return pipes', markerfacecolor='blue', markersize=10)
+    orange_patch = plt.Line2D([0], [0], marker='o', color='w', label='Consumer', markerfacecolor='orange', markersize=10)
+    green_patch = plt.Line2D([0], [0], marker='o', color='w', label='Producer Nodes', markerfacecolor='green', markersize=10)
+
+    plt.legend(handles=[red_patch, blue_patch, orange_patch, green_patch], loc='upper right')
+    # Draw the graph with specified edge colors and node attributes
+    position = {node: data['pos'] for node, data in G.nodes(data=True)}
+    nx.draw(G, position, with_labels=False, node_color=node_colors, node_size=node_sizes, font_size=12, edge_color=edge_colors)
     
     # Show the plot
     plt.show()
@@ -347,7 +390,7 @@ prio_6 = False
 prio_7 = False
 
 
-trouble_node = 401
+trouble_nodes = [401 ,110]
 while True:
 
 ###########################                  CREATE SUBGRAPH WITH ONLY SUPPLY NODES             ###################################
@@ -400,6 +443,7 @@ while True:
         if prio_0_cond:
             continue
         if not prio_0_cond:
+            print('prio 0 done')
             prio_0 = True
             continue
 
@@ -412,7 +456,7 @@ while True:
         prio_1_cond = False
         for leave_node in leave_nodes:
             branch_node = list(H.predecessors(leave_node))[0]
-            if len(list(H.successors(branch_node))) == 2 and branch_node not in fixed_node_ids and branch_node != trouble_node: 
+            if len(list(H.successors(branch_node))) == 2 and branch_node not in fixed_node_ids and branch_node not in trouble_nodes: 
                prio_1_cond = True
                C1_supply = branch_node
                print(C1_supply)
@@ -420,6 +464,7 @@ while True:
                leave_node_2 = list(H.successors(branch_node))[1]
                delay_1_check = calculate_delay_time(G, C1_supply, leave_node_1)  
                delay_2_check = calculate_delay_time(G, C1_supply, leave_node_2)  
+                   
                if delay_1_check < delay_2_check:
                    delay_1 = delay_1_check 
                    delay_2 = delay_2_check 
@@ -443,6 +488,8 @@ while True:
         if prio_1_cond:
            continue
         if not prio_1_cond:
+           print('prio 1 done') 
+           trouble_nodes.remove(110)
            prio_1 = True  
            continue
 
@@ -470,6 +517,7 @@ while True:
     
         remaining_segment_nodes = [node for node in G.nodes() if G.degree(node) == 2 and node not in fixed_node_ids and G.nodes[node]['note'] != 'consumer']
         if not remaining_segment_nodes: 
+            print('prio 2 done')
             prio_2 = True
      
 #!#################################       PRIO 3: delete branch nodes that are not a consumer node    ########################################
@@ -477,19 +525,21 @@ while True:
 # it replaces the branch_node with no 'consumer' type with the next predecessor Consumer Node
     if not prio_3:
         prio_3_cond = False
-        unfixed_branch_nodes = [node for node in branch_nodes if node not in fixed_node_ids ]
+        unfixed_branch_nodes = [node for node in branch_nodes if node not in fixed_node_ids and G.nodes[node].get('note') != 'consumer']
         
         for node in unfixed_branch_nodes:
             if G.nodes[node].get('note') != 'consumer':
                 prio_3_cond = True
                 B_sup = node
+                print(B_sup)
                 C_sup = list(G.predecessors(node))[0]
                 branch_node_aggregation(G,B_sup, C_sup)
-                continue
+                break
             
         if prio_3_cond:
            continue
         if not prio_3_cond:
+           print('prio 3 done')
            prio_3 = True 
            continue
 
@@ -522,13 +572,14 @@ while True:
            continue  
     
         if not prio_4_cond:
+           print('prio 4 done') 
            prio_4 = True 
            continue
      
             
     
     
-        
+     
 #!###################################       PRIO 5: SERIAL-AGGREGATION PATH BETWEEN BRANCH NODE AND LEAVE NODE           ################################
 
     if not prio_5:
@@ -557,6 +608,7 @@ while True:
         if prio_5_cond:
                 continue  
         if not prio_5_cond:
+            print('prio 5 done')
             prio_5 = True  
             continue
         
@@ -568,6 +620,7 @@ while True:
         if prio_1:
            prio_1 = False
            prio_6 = True
+           print('prio 6 done')
            
            
            
@@ -577,7 +630,8 @@ while True:
         trouble_node = None   
         if prio_5:
            prio_5 = False
-           prio_7 = True           
+           prio_7 = True    
+           print('prio 7 done')       
 
 
     if prio_0 and prio_1 and prio_2 and prio_3 and prio_4 and prio_5 and prio_6 and prio_7:

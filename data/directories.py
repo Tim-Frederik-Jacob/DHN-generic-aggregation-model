@@ -14,7 +14,8 @@ directories = {
     
     
     "preprocessed_Network_data": r'h:\code\ma_jacob_tim\data\Weil_am_Rhein\preprocessed_network\Network_data',
-    "preprocessed_simulation_data": r'h:\code\ma_jacob_tim\data\Weil_am_Rhein\preprocessed_network\Simulation_data',
+    "preprocessed_simulation_data_full_day": r'h:\code\ma_jacob_tim\data\Weil_am_Rhein\preprocessed_network\Simulation_data',
+    "preprocessed_simulation_data_single_timestep": r'h:\code\ma_jacob_tim\data\Weil_am_Rhein\preprocessed_network\Simulation_data\single_timestep',
     
     "aggregated_Network_data": r'h:\code\ma_jacob_tim\data\Weil_am_Rhein\aggregated_Network\Network_data',
     
@@ -22,8 +23,8 @@ directories = {
     
     
     
-    "miminmal_example_network_data": r'h:\code\ma_jacob_tim\data\inputs\networkx_Weil_amRhein\agg_50_percent',
-    "miminmal_example_simulation_results": r'h:\code\ma_jacob_tim\data\inputs\networkx_Weil_amRhein\agg_50_percent'
+    "miminmal_example_aggregated_network_data": r'h:\code\ma_jacob_tim\data\minimal example\aggregated_network_data',
+    "miminmal_example_simulation_results": r'h:\code\ma_jacob_tim\data\minimal example\original_network_simulation_results'
     
     
     

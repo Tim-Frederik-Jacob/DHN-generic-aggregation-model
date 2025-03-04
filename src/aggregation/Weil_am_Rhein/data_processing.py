@@ -16,11 +16,12 @@ with open(json_file_path, 'r') as json_file:
     directories = json.load(json_file)
 
 
-def pandapipes_to_networkx(load_directory,time_step):
-    ### node data
+def pandapipes_to_networkx(load_directory):
+    
+    #########################################################    node data    ########################################################################
     nodes_index_data = pd.read_csv(os.path.join(load_directory, 'df_junc_index.csv'))
-    nodes_temp_data = pd.read_csv(os.path.join(load_directory, 'updated_df_junc_temp.csv'), skiprows=range(1, time_step), nrows=1).T
-    nodes_prsr_data = pd.read_csv(os.path.join(load_directory, 'updated_df_junc_prsr.csv'), skiprows=range(1, time_step), nrows=1).T
+    nodes_temp_data = pd.read_csv(os.path.join(load_directory, 'updated_df_junc_temp.csv'), skiprows=1).T
+    nodes_prsr_data = pd.read_csv(os.path.join(load_directory, 'updated_df_junc_prsr.csv'), skiprows=1).T
     nodes_temp_data.columns = ['T_K'] 
     nodes_prsr_data.columns = ['p_bar']  
     nodes_geodata = pd.read_csv(os.path.join(load_directory, 'df_junc_geodata.csv'))
@@ -33,10 +34,11 @@ def pandapipes_to_networkx(load_directory,time_step):
     nodes_data = nodes_data[nodes_data['note'] != 'consumer intermediate']
     
     
-    ### pipe data
+    #########################################################    pipe data    ########################################################################
+    
     pipes_index_data = pd.read_csv(os.path.join(load_directory, 'df_pipe_index.csv'))
-    pipes_returntemp_data = pd.read_csv(os.path.join(load_directory, 'df_pipe_temp_to.csv'), skiprows=range(1, time_step), nrows=1).T
-    pipes_massflow_data = pd.read_csv(os.path.join(load_directory, 'df_pipe_massflow_from.csv'), skiprows=range(1, time_step), nrows=1).T
+    pipes_returntemp_data = pd.read_csv(os.path.join(load_directory, 'df_pipe_temp_to.csv')).T
+    pipes_massflow_data = pd.read_csv(os.path.join(load_directory, 'df_pipe_massflow_from.csv')).T
     
     pipes_returntemp_data.columns = ['return_temp'] 
     pipes_massflow_data.columns = ['mdot']  
@@ -49,43 +51,50 @@ def pandapipes_to_networkx(load_directory,time_step):
     pipes_data['to_junction'] = pipes_data['to_junction'].astype(int)
     
     
-    ### consumer data 
-    heatexchanger_raw_file_path = os.path.join(load_directory, 'df_hex_index.csv')
-    heatexchanger_raw = pd.read_csv(heatexchanger_raw_file_path)
-    flowcontrol_raw_file_path = os.path.join(load_directory, 'df_flow_control_index.csv')
-    flowcontrol_raw = pd.read_csv(flowcontrol_raw_file_path)
+    #########################################################    consumer data    ########################################################################
+    heatexchanger_index_file_path = os.path.join(load_directory, 'df_hex_index.csv')
+    heatexchanger_index = pd.read_csv(heatexchanger_index_file_path)
+    consumer_name = heatexchanger_index['name']
+    flowcontrol_index_file_path = os.path.join(load_directory, 'df_flow_control_index.csv')
+    flowcontrol_index = pd.read_csv(flowcontrol_index_file_path)
     
-    # Merge the DataFrames to find matching rows
-    merged_df = pd.merge(heatexchanger_raw, flowcontrol_raw, 
-                         left_on=['from_junction', 'to_junction'], 
-                         right_on=['from_junction', 'to_junction'], 
-                         how='inner')
+    from_junction = flowcontrol_index['from_junction'].iloc[:-3]
+    from_junction = from_junction.reset_index(drop=True)
     
-    # Remove matching rows from both DataFrames
-    heatexchanger_filtered = heatexchanger_raw[~heatexchanger_raw['to_junction'].isin(merged_df['to_junction'])]
-    flowcontrol_filtered = flowcontrol_raw[~flowcontrol_raw['from_junction'].isin(merged_df['from_junction'])]
+    to_junction = heatexchanger_index['to_junction']
+    to_junction = to_junction.reset_index(drop=True)
     
-    # Create new DataFrame with 'from_junction' from flowcontrol_raw and 'to_junction' from heatexchanger_raw
-    consumer_raw = pd.DataFrame({
-        'from_junction': flowcontrol_filtered['from_junction'],
-        'to_junction': heatexchanger_filtered['to_junction'],
-        'name': flowcontrol_filtered['name'],  # Preserve the 'name' column
-        'controlled_mdot_kg_per_s': flowcontrol_filtered['controlled_mdot_kg_per_s'],
-        'qext_w': heatexchanger_filtered['qext_w'],
-        'loss_coefficient': heatexchanger_filtered['loss_coefficient'],
-        'in_service': heatexchanger_filtered['in_service']
-    })
+    consumer_demand_file_path = os.path.join(load_directory, 'df_hex_power.csv')
+    consumer_demand = pd.read_csv(consumer_demand_file_path)  
+    consumer_demand = consumer_demand.T
+    consumer_demand = consumer_demand.iloc[:, 0]
+    consumer_demand = consumer_demand.reset_index(drop=True)
     
-    consumer_raw.reset_index(drop=True, inplace=True)
-    consumer_data = consumer_raw
+    consumer_massflow_file_path = os.path.join(load_directory, 'df_flwctrl_mdot_from.csv')
+    consumer_massflow = pd.read_csv(consumer_massflow_file_path)  
+    consumer_massflow = consumer_massflow.T.iloc[:-3]# Get the first value
+    consumer_massflow = consumer_massflow.iloc[:, 0]
+    consumer_massflow = consumer_massflow.reset_index(drop=True)
+
     consumer_return_temp_file_path = os.path.join(load_directory, 'df_hex_temp_to.csv')
-    consumer_return_temp = pd.read_csv(consumer_return_temp_file_path, skiprows=range(1, 30), nrows=1)  
+    consumer_return_temp = pd.read_csv(consumer_return_temp_file_path)  
     consumer_return_temp = consumer_return_temp.T
-    
+    consumer_return_temp = consumer_return_temp.iloc[:, 0]
     consumer_return_temp=consumer_return_temp.reset_index(drop=True)
-    consumer_data['return_temp'] = consumer_return_temp
-    consumer_data=consumer_data.drop(columns=['loss_coefficient', 'in_service'])
-    consumer_data=consumer_data.iloc[:-3]
+# Create a dictionary to hold the data
+    consumer_data_dict = {
+        'from_junction': from_junction,
+        'to_junction': to_junction,
+        'name': consumer_name.reset_index(drop=True),  
+        'qext_w': consumer_demand,
+        'mdot': consumer_massflow,
+        'return_temp': consumer_return_temp,
+    }
+    
+    # Create the DataFrame
+    consumer_data = pd.DataFrame(consumer_data_dict)
+
+
     
     return (nodes_data,pipes_data,consumer_data)
 
@@ -103,8 +112,8 @@ def networkx_to_pandapipes(G):
             edge_info = {
                 'from_junction': u,
                 'to_junction': v,
-                'type': attributes.get('type', None),  # Adjust if 'type' is stored differently
-                'length_km': attributes.get('length_km', None),
+                'type': attributes.get('type', None),  
+                'length_km': attributes.get('length_m', None)*1000,
                 'diameter_m': attributes.get('diameter_m', None),
                 'loss_coefficient': attributes.get('loss_coefficient', None),
                 'alpha_w_per_m2k': attributes.get('alpha_w_per_m2k', None),
@@ -153,7 +162,8 @@ def networkx_to_pandapipes(G):
                 'type': attributes.get('type', None),
                 'Q_Watt': attributes.get('Demand', None),
                 'mdot' : attributes.get('mdot', None),
-                'name': attributes.get('name', None)
+                'name': attributes.get('name', None),
+                'aggregation_status' : attributes.get('aggregation_status', None)
             }
             consumer_edge_data.append(edge_info) 
 

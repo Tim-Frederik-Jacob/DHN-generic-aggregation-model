@@ -49,9 +49,15 @@ def find_closest_node(G, target_node):
                 closest_node = node
 
     return closest_node
+############################################################################################################################
+############################################                                 ###############################################
+############################################   SERIAL AGGREGATION FUNCTION   ###############################################
+############################################                                 ###############################################
+############################################################################################################################
 
-#!######################################################## SERIAL AGGREGATION ##############################################################################
-def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3_return,Consumer_mapping,count_con):
+
+
+def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3_return):
     """
     performs serial Aggregation. C2 gets deleted. C1 , And C3 get updated to C1' and C3'
     
@@ -60,7 +66,6 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
     :C2_supply , C2_return: Middle Nodes (aggregated)
     :C3_supply , C3_return: End Nodes 
     
-        
     output:
     :supply_edge_1_params
     :return_edge_2_params  
@@ -73,15 +78,15 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
     """
 ########################################            NEW PIPE GEOMETRY             ############################################  
     ### aggregated length
-    l_new_supply = G[C1_supply][C2_supply]['length_km'] + G[C2_supply][C3_supply]['length_km']
-    l_new_return = G[C2_return][C1_return]['length_km'] + G[C3_return][C2_return]['length_km']
+    l_new_supply = G[C1_supply][C2_supply]['length_m'] + G[C2_supply][C3_supply]['length_m']
+    l_new_return = G[C2_return][C1_return]['length_m'] + G[C3_return][C2_return]['length_m']
 
     ### aggregated diameter
-    d_new_supply = np.sqrt((G[C1_supply][C2_supply]['diameter_m']**2 * G[C1_supply][C2_supply]['length_km'] + G[C2_supply][C3_supply]['diameter_m']**2 * G[C2_supply][C3_supply]['length_km'])/(l_new_supply))
-    d_new_return = np.sqrt((G[C2_return][C1_return]['diameter_m']**2 * G[C2_return][C1_return]['length_km'] + G[C3_return][C2_return]['diameter_m']**2 * G[C3_return][C2_return]['length_km'])/(l_new_return))
+    d_new_supply = np.sqrt((G[C1_supply][C2_supply]['diameter_m']**2 * G[C1_supply][C2_supply]['length_m'] + G[C2_supply][C3_supply]['diameter_m']**2 * G[C2_supply][C3_supply]['length_m'])/(l_new_supply))
+    d_new_return = np.sqrt((G[C2_return][C1_return]['diameter_m']**2 * G[C2_return][C1_return]['length_m'] + G[C3_return][C2_return]['diameter_m']**2 * G[C3_return][C2_return]['length_m'])/(l_new_return))
 
     ### aggregated massflows
-    mdot_new_supply= (Volume(G[C1_supply][C2_supply]['diameter_m'],G[C1_supply][C2_supply]['length_km'])+ Volume(G[C2_supply][C3_supply]['diameter_m'],G[C2_supply][C3_supply]['length_km']))/((Volume(G[C1_supply][C2_supply]['diameter_m'] ,G[C1_supply][C2_supply]['length_km'])/G[C1_supply][C2_supply]['mdot'])+(Volume(G[C2_supply][C3_supply]['diameter_m'] ,G[C2_supply][C3_supply]['length_km'])/G[C2_supply][C3_supply]['mdot']))
+    mdot_new_supply= (Volume(G[C1_supply][C2_supply]['diameter_m'],G[C1_supply][C2_supply]['length_m'])+ Volume(G[C2_supply][C3_supply]['diameter_m'],G[C2_supply][C3_supply]['length_m']))/((Volume(G[C1_supply][C2_supply]['diameter_m'] ,G[C1_supply][C2_supply]['length_m'])/G[C1_supply][C2_supply]['mdot'])+(Volume(G[C2_supply][C3_supply]['diameter_m'] ,G[C2_supply][C3_supply]['length_m'])/G[C2_supply][C3_supply]['mdot']))
     mdot_new_return = mdot_new_supply
 
     #New C1_Edge
@@ -116,7 +121,6 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
     for predecessor in G.predecessors(C3_return):
         # Access the edge data
         aggregated_pipe_data = G[predecessor][C3_return]
-        
         # Check if both parameters exist in the edge data
         if sum_mdot_C3_return in aggregated_pipe_data and sum_returntemp_C3_return in aggregated_pipe_data:
             total_sum_return += aggregated_pipe_data[sum_mdot_C3_return] * aggregated_pipe_data[sum_returntemp_C3_return]
@@ -124,7 +128,7 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
 
 
     #New return temperature for C3
-    T_C3_return_new= G.nodes[C3_return]['T_k'] +(G.nodes[C3_return]['T_k'] * total_sum_mdot_C3_return - total_sum_return)/(mdot_new_C3)
+    T_C3_return_new= G.nodes[C3_return]['T_k']+(G.nodes[C3_return]['T_k'] * total_sum_mdot_C3_return - total_sum_return)/(mdot_new_C3)
 
     #new aggregated Demand for C3
     Demand_C3_new=mdot_new_C3*c_p*(G.nodes[C3_supply]['T_k']-T_C3_return_new)
@@ -144,7 +148,7 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
     T_return_returnpipe = (G[C2_return][C1_return]['return_temp']*G[C2_return][C1_return]['mdot'] + G[C1_supply][C1_return]['return_temp']*G[C1_supply][C1_return]['mdot'] - T_C1_return_new *mdot_new_C1)/(mdot_new_return)
 
     # heat transmission coeff:
-    k_new_return= (c_p*mdot_new_return)/(np.pi *l_new_return*1000*d_new_return)*np.log((G.nodes[C3_return]['T_k']-T_ambient)/(T_return_returnpipe-T_ambient))
+    k_new_return= (c_p*mdot_new_return)/(np.pi *l_new_return*d_new_return)*np.log((G.nodes[C3_return]['T_k']-T_ambient)/(T_return_returnpipe-T_ambient))
 
     #to get the returntemp for the supply pipe we need to regard all other massflows that flow into C3_supply 
     ### get all incmoing massflows and returntemperatures at C3_supply##
@@ -175,7 +179,7 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
 
 
     T_return_supplypipe = G.nodes[C3_supply]['T_k']+(G.nodes[C3_supply]['T_k']*total_sum_mdot_C3_supply - total_sum_supply)/(mdot_new_supply)
-    k_new_supply= (c_p*mdot_new_supply)/(np.pi *l_new_supply*1000*d_new_supply)*np.log((G.nodes[C1_supply]['T_k']-T_ambient)/(T_return_supplypipe-T_ambient))
+    k_new_supply= (c_p*mdot_new_supply)/(np.pi *l_new_supply*d_new_supply)*np.log((G.nodes[C1_supply]['T_k']-T_ambient)/(T_return_supplypipe-T_ambient))
 
 ###################################            NEW FRICTION FACTOR             #############################
 
@@ -201,21 +205,18 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
     f_supply_new= nikuradse(Re_supply_new,k,d_new_supply)
     
 ###get the additional resistance
-    f_add_supply=((G.nodes[C1_supply]['p_bar']-G.nodes[C3_supply]['p_bar'])*100000*np.pi**2*ED.rho_water(T_return_supplypipe)*1000*d_new_supply**4)/(8*mdot_new_supply**2)-1000*l_new_supply/d_new_supply*f_supply_new
-    f_add_return=((G.nodes[C3_return]['p_bar']-G.nodes[C1_return]['p_bar'])*100000*np.pi**2*ED.rho_water(T_return_returnpipe)*1000*d_new_return**4)/(8*mdot_new_return**2)-1000*l_new_return/d_new_return*f_return_new
-
-
+    f_add_supply=((G.nodes[C1_supply]['p_bar']-G.nodes[C3_supply]['p_bar'])*100000*np.pi**2*ED.rho_water(T_return_supplypipe)*1000*d_new_supply**4)/(8*mdot_new_supply**2)-l_new_supply/d_new_supply*f_supply_new
+    f_add_return=((G.nodes[C3_return]['p_bar']-G.nodes[C1_return]['p_bar'])*100000*np.pi**2*ED.rho_water(T_return_returnpipe)*1000*d_new_return**4)/(8*mdot_new_return**2)-l_new_return/d_new_return*f_return_new
+    
 
 ##################################                   NEW EDGE PARAMETERS                #######################################
 
     a_left= (Demand_C1_new-G[C1_supply][C1_return]['Demand'])/G[C2_supply][C2_return]['Demand']
     a_right= (Demand_C3_new-G[C3_supply][C3_return]['Demand'])/G[C2_supply][C2_return]['Demand']
-    C1_new = f"{G[C1_supply][C1_return]['aggregation_status']}'"
-    C3_new = f"{G[C3_supply][C3_return]['aggregation_status']}'"
-    
+   
     supply_edge_1_params = {
         'type': 'supply',     
-        'length_km': l_new_supply ,   
+        'length_m': l_new_supply ,   
         'diameter_m':d_new_supply , 
         'loss_coefficient':f_add_supply ,
         'alpha_w_per_m2k': k_new_supply,
@@ -227,7 +228,7 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
 
     return_edge_2_params = {
         'type': 'return',      
-        'length_km': l_new_return ,   
+        'length_m': l_new_return ,   
         'diameter_m':d_new_return , 
         'loss_coefficient': f_add_return,
         'alpha_w_per_m2k': k_new_return,
@@ -239,12 +240,11 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
     
     C1_new_params = {
         'type': 'consumer', 
-        'Consumer': C1_new ,
         'return_temp': T_C1_return_new, 
         'mdot': mdot_new_C1,
         'Demand': Demand_C1_new,
         'name' : G[C1_supply][C1_return]['name'],
-        'aggregation_status': C1_new
+        'aggregation_status': f"{G[C1_supply][C1_return]['aggregation_status']}+{a_left}*({G[C2_supply][C2_return]['aggregation_status']})"
     }
     
     C3_new_params = {
@@ -253,10 +253,10 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
         'return_temp':T_C3_return_new,
         'Demand': Demand_C3_new,
         'name' : G[C3_supply][C3_return]['name'],
-        'aggregation_status': C3_new
+        'aggregation_status': f"{G[C3_supply][C3_return]['aggregation_status']}+{a_right}*({G[C2_supply][C2_return]['aggregation_status']})"
     }
     
-    Consumer_mapping.loc[count_con] = [G[C2_supply][C2_return]['type'], G[C1_supply][C1_return]['type'], G[C3_supply][C3_return]['type'], a_left ,a_right ,C1_new ,C3_new]   
+    #Consumer_mapping.loc[count_con] = [G[C2_supply][C2_return]['type'], G[C1_supply][C1_return]['type'], G[C3_supply][C3_return]['type'], a_left ,a_right ]   
           ### remove aggregated edges 
     G.remove_edge(C1_supply,C2_supply)
     G.remove_edge(C2_supply,C3_supply)
@@ -309,24 +309,24 @@ def branch_aggregation(G, C1_supply, C1_return, C2_supply, C2_return, C3_supply,
     mdot_new_p1 = G[C1_supply][C2_supply]['mdot'] + G[C1_supply][C3_supply]['mdot']
     mdot_new_p2 = G[C1_supply][C3_supply]['mdot'] 
     
-    V_new_p1 = Volume(G[C1_supply][C2_supply]['diameter_m'],G[C1_supply][C2_supply]['length_km'])*(1+G[C1_supply][C3_supply]['mdot']/G[C1_supply][C2_supply]['mdot'])
-    V_new_p2 = Volume(G[C1_supply][C3_supply]['diameter_m'],G[C1_supply][C3_supply]['length_km']) - Volume(G[C1_supply][C2_supply]['diameter_m'],G[C1_supply][C2_supply]['length_km']) * G[C1_supply][C3_supply]['mdot']/G[C1_supply][C2_supply]['mdot']
+    V_new_p1 = Volume(G[C1_supply][C2_supply]['diameter_m'],G[C1_supply][C2_supply]['length_m'])*(1+G[C1_supply][C3_supply]['mdot']/G[C1_supply][C2_supply]['mdot'])
+    V_new_p2 = Volume(G[C1_supply][C3_supply]['diameter_m'],G[C1_supply][C3_supply]['length_m']) - Volume(G[C1_supply][C2_supply]['diameter_m'],G[C1_supply][C2_supply]['length_m']) * G[C1_supply][C3_supply]['mdot']/G[C1_supply][C2_supply]['mdot']
    
-    l_new_p1 = G[C1_supply][C3_supply]['length_km'] * delay_1/delay_2
-    l_new_p2 = G[C1_supply][C3_supply]['length_km'] * (1-delay_1/delay_2)
+    l_new_p1 = G[C1_supply][C3_supply]['length_m'] * delay_1/delay_2
+    l_new_p2 = G[C1_supply][C3_supply]['length_m'] * (1-delay_1/delay_2)
    
-    d_new_p1 = np.sqrt(4*V_new_p1/(np.pi*G[C1_supply][C3_supply]['length_km']*(delay_1/delay_2)))
-    d_new_p2 = np.sqrt(4*V_new_p2/(np.pi*G[C1_supply][C3_supply]['length_km']*(1-delay_1/delay_2)))
+    d_new_p1 = np.sqrt(4*V_new_p1/(np.pi*G[C1_supply][C3_supply]['length_m']*(delay_1/delay_2)))
+    d_new_p2 = np.sqrt(4*V_new_p2/(np.pi*G[C1_supply][C3_supply]['length_m']*(1-delay_1/delay_2)))
     
 
 #################################      NEW HEAT TRANSMISSION COEFFICIENT         ##################################
 
-    k_new_p1_supply= (c_p*mdot_new_p1)/(np.pi *l_new_p1*1000*d_new_p1)*np.log((G.nodes[C1_supply]['T_k']-T_ambient)/(G.nodes[C2_supply]['T_k']-T_ambient))
-    k_new_p2_supply= (c_p*mdot_new_p2)/(np.pi *l_new_p2*1000*d_new_p2)*np.log((G.nodes[C2_supply]['T_k']-T_ambient)/(G[C1_supply][C3_supply]['return_temp']-T_ambient))
-    k_new_p2_return= (c_p*mdot_new_p2)/(np.pi *l_new_p2*1000*d_new_p2)*np.log((G.nodes[C2_return]['T_k']-T_ambient)/(G.nodes[C3_return]['T_k']-T_ambient))
+    k_new_p1_supply= (c_p*mdot_new_p1)/(np.pi *l_new_p1*d_new_p1)*np.log((G.nodes[C1_supply]['T_k']-T_ambient)/(G.nodes[C2_supply]['T_k']-T_ambient))
+    k_new_p2_supply= (c_p*mdot_new_p2)/(np.pi *l_new_p2*d_new_p2)*np.log((G.nodes[C2_supply]['T_k']-T_ambient)/(G[C1_supply][C3_supply]['return_temp']-T_ambient))
+    k_new_p2_return= (c_p*mdot_new_p2)/(np.pi *l_new_p2*d_new_p2)*np.log((G.nodes[C2_return]['T_k']-T_ambient)/(G.nodes[C3_return]['T_k']-T_ambient))
     
-    T_return_p1_return= (G[C1_supply][C2_supply]['return_temp']*G[C1_supply][C2_supply]['mdot']+G[C1_supply][C3_supply]['return_temp']*G[C1_supply][C3_supply]['mdot'])/(G[C1_supply][C2_supply]['mdot']+G[C1_supply][C3_supply]['mdot'])
-    k_new_p1_return= (c_p*mdot_new_p1)/(np.pi *l_new_p1*1000*d_new_p1)*np.log((G.nodes[C2_return]['T_k']-T_ambient)/(T_return_p1_return-T_ambient))
+    T_return_p1_return= (G[C2_return][C1_return]['return_temp']*G[C1_supply][C2_supply]['mdot']+G[C3_return][C1_return]['return_temp']*G[C1_supply][C3_supply]['mdot'])/(G[C1_supply][C2_supply]['mdot']+G[C1_supply][C3_supply]['mdot'])
+    k_new_p1_return= (c_p*mdot_new_p1)/(np.pi *l_new_p1*d_new_p1)*np.log((G.nodes[C2_return]['T_k']-T_ambient)/(T_return_p1_return-T_ambient))
     
 
 ################################            NEW FRICTION FACTOR                 ###################################
@@ -349,10 +349,10 @@ def branch_aggregation(G, C1_supply, C1_return, C2_supply, C2_return, C3_supply,
     f_new_p1_return= nikuradse(Re_new_p1_return,k,d_new_p1)
     f_new_p2_return= nikuradse(Re_new_p2_return,k,d_new_p2)
     ###get the additional resistance
-    f_add_p1_supply=((G.nodes[C1_supply]['p_bar']-G.nodes[C2_supply]['p_bar'])*100000*np.pi**2*ED.rho_water(G.nodes[C2_supply]['T_k'])*1000*d_new_p1**4)/(8*mdot_new_p1**2)-1000*l_new_p1/d_new_p1*f_new_p1_supply
-    f_add_p2_supply=((G.nodes[C2_supply]['p_bar']-G.nodes[C3_supply]['p_bar'])*100000*np.pi**2*ED.rho_water(G.nodes[C3_supply]['T_k'])*1000*d_new_p2**4)/(8*mdot_new_p2**2)-1000*l_new_p2/d_new_p2*f_new_p2_supply
-    f_add_p1_return=((G.nodes[C1_return]['p_bar']-G.nodes[C2_return]['p_bar'])*100000*np.pi**2*ED.rho_water(G.nodes[C2_return]['T_k'])*1000*d_new_p1**4)/(8*mdot_new_p1**2)-1000*l_new_p1/d_new_p1*f_new_p1_return
-    f_add_p2_return=((G.nodes[C2_return]['p_bar']-G.nodes[C3_return]['p_bar'])*100000*np.pi**2*ED.rho_water(G.nodes[C2_return]['T_k'])*1000*d_new_p2**4)/(8*mdot_new_p2**2)-1000*l_new_p2/d_new_p2*f_new_p2_return
+    f_add_p1_supply=((G.nodes[C1_supply]['p_bar']-G.nodes[C2_supply]['p_bar'])*100000*np.pi**2*ED.rho_water(G.nodes[C2_supply]['T_k'])*1000*d_new_p1**4)/(8*mdot_new_p1**2)-l_new_p1/d_new_p1*f_new_p1_supply
+    f_add_p2_supply=((G.nodes[C2_supply]['p_bar']-G.nodes[C3_supply]['p_bar'])*100000*np.pi**2*ED.rho_water(G.nodes[C3_supply]['T_k'])*1000*d_new_p2**4)/(8*mdot_new_p2**2)-l_new_p2/d_new_p2*f_new_p2_supply
+    f_add_p1_return=((G.nodes[C1_return]['p_bar']-G.nodes[C2_return]['p_bar'])*100000*np.pi**2*ED.rho_water(G.nodes[C2_return]['T_k'])*1000*d_new_p1**4)/(8*mdot_new_p1**2)-l_new_p1/d_new_p1*f_new_p1_return
+    f_add_p2_return=((G.nodes[C2_return]['p_bar']-G.nodes[C3_return]['p_bar'])*100000*np.pi**2*ED.rho_water(G.nodes[C2_return]['T_k'])*1000*d_new_p2**4)/(8*mdot_new_p2**2)-l_new_p2/d_new_p2*f_new_p2_return
     
 
 ###############################              NEW GEODATA FOR NODES            ###########################################
@@ -366,7 +366,7 @@ def branch_aggregation(G, C1_supply, C1_return, C2_supply, C2_return, C3_supply,
     
     supply_edge_1_params = {
         'type': 'supply',     
-        'length_km': l_new_p1 ,   
+        'length_m': l_new_p1 ,   
         'diameter_m':d_new_p2 , 
         'loss_coefficient':f_add_p1_supply,
         'alpha_w_per_m2k': k_new_p1_supply,
@@ -378,7 +378,7 @@ def branch_aggregation(G, C1_supply, C1_return, C2_supply, C2_return, C3_supply,
 
     supply_edge_2_params = {
         'type': 'supply',      
-        'length_km': l_new_p2 ,   
+        'length_m': l_new_p2 ,   
         'diameter_m':d_new_p2 , 
         'loss_coefficient': f_add_p2_supply,
         'alpha_w_per_m2k': k_new_p2_supply,
@@ -390,7 +390,7 @@ def branch_aggregation(G, C1_supply, C1_return, C2_supply, C2_return, C3_supply,
 
     return_edge_1_params = {
         'type': 'return',      
-        'length_km': l_new_p1 ,   
+        'length_m': l_new_p1 ,   
         'diameter_m':d_new_p1 , 
         'loss_coefficient': f_add_p1_return,
         'alpha_w_per_m2k': k_new_p1_return,
@@ -402,7 +402,7 @@ def branch_aggregation(G, C1_supply, C1_return, C2_supply, C2_return, C3_supply,
 
     return_edge_2_params = {
         'type': 'return',      
-        'length_km': l_new_p2 ,   
+        'length_m': l_new_p2 ,   
         'diameter_m':d_new_p2 , 
         'loss_coefficient': f_add_p2_return,
         'alpha_w_per_m2k': k_new_p2_return,
@@ -447,18 +447,18 @@ def segmential_aggregation(G,N1,N2,N3):
   
     """
     ### aggregated length
-    l_new = G[N1][N2]['length_km'] + G[N2][N3]['length_km']
+    l_new = G[N1][N2]['length_m'] + G[N2][N3]['length_m']
  
     ### aggregated diameter
-    d_new = np.sqrt((G[N1][N2]['diameter_m']**2 * G[N1][N2]['length_km'] + G[N2][N3]['diameter_m']**2 * G[N2][N3]['length_km'])/(l_new))
+    d_new = np.sqrt((G[N1][N2]['diameter_m']**2 * G[N1][N2]['length_m'] + G[N2][N3]['diameter_m']**2 * G[N2][N3]['length_m'])/(l_new))
    
     ### aggregated massflows
-    mdot_new= (Volume(G[N1][N2]['diameter_m'],G[N1][N2]['length_km'])+ Volume(G[N2][N3]['diameter_m'],G[N2][N3]['length_km']))/((Volume(G[N1][N2]['diameter_m'] ,G[N1][N2]['length_km'])/G[N1][N2]['mdot'])+(Volume(G[N2][N3]['diameter_m'] ,G[N2][N3]['length_km'])/G[N2][N3]['mdot']))
+    mdot_new= (Volume(G[N1][N2]['diameter_m'],G[N1][N2]['length_m'])+ Volume(G[N2][N3]['diameter_m'],G[N2][N3]['length_m']))/((Volume(G[N1][N2]['diameter_m'] ,G[N1][N2]['length_m'])/G[N1][N2]['mdot'])+(Volume(G[N2][N3]['diameter_m'] ,G[N2][N3]['length_m'])/G[N2][N3]['mdot']))
    
     
     edge_params = {
         'type': G.nodes[N2]['type'],     
-        'length_km': l_new,   
+        'length_m': l_new,   
         'diameter_m':d_new, 
         'loss_coefficient': G[N2][N3]['loss_coefficient'],
         'alpha_w_per_m2k': G[N2][N3]['alpha_w_per_m2k'],
@@ -504,7 +504,7 @@ def branch_node_aggregation(G,B_sup, C_sup):
 
     new_sup_edge_params = {
         'type': G.nodes[C_sup]['type'],     
-        'length_km': G[C_sup][B_sup]['length_km'] + G[C_sup_pred][C_sup]['length_km'],
+        'length_m': G[C_sup][B_sup]['length_m'] + G[C_sup_pred][C_sup]['length_m'],
         'diameter_m':(G[C_sup][B_sup]['diameter_m'] + G[C_sup_pred][C_sup]['diameter_m'])/2,
         'loss_coefficient':G[C_sup][B_sup]['loss_coefficient'],
         'alpha_w_per_m2k': (G[C_sup][B_sup]['alpha_w_per_m2k']+G[C_sup_pred][C_sup]['alpha_w_per_m2k'])/2,
@@ -514,7 +514,7 @@ def branch_node_aggregation(G,B_sup, C_sup):
     
     new_ret_edge_params = {
         'type': G.nodes[C_ret]['type'],     
-        'length_km': G[B_ret][C_ret]['length_km'] + G[C_ret][C_ret_succ]['length_km'],
+        'length_m': G[B_ret][C_ret]['length_m'] + G[C_ret][C_ret_succ]['length_m'],
         'diameter_m':(G[B_ret][C_ret]['diameter_m'] + G[C_ret][C_ret_succ]['diameter_m'])/2,
         'loss_coefficient':G[B_ret][C_ret]['loss_coefficient'],
         'alpha_w_per_m2k': (G[B_ret][C_ret]['alpha_w_per_m2k']+G[C_ret][C_ret_succ]['alpha_w_per_m2k'])/2,

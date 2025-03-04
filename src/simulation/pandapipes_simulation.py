@@ -46,9 +46,9 @@ consumer_data = pd.read_csv(consumer_file_path)
 
 supply_temp_prod_file_path = os.path.join(directories['measurement_data'], 'producer_supply_temperature_dec13.csv')
 mdot_prod_file_path = os.path.join(directories['measurement_data'], 'producer_supply_flowrate_dec13.csv')
-mdot_cons_file_path = os.path.join(directories['measurement_data'], 'consumer_flowrate_proportional_split_dec13.csv')
-df_customer_power_file_path = os.path.join(directories['measurement_data'], 'consumer_demand_proportional_split_dec13.csv')
-consumer_supply_temp_file_path = os.path.join(directories['measurement_data'], 'consumer_sup_temp_dec13.csv')
+mdot_cons_file_path = os.path.join(directories['measurement_data'], 'consumer_flowrate_proportional_split_extended.csv')
+df_customer_power_file_path = os.path.join(directories['measurement_data'], 'consumer_demand_proportional_split_extended.csv')
+consumer_supply_temp_file_path = os.path.join(directories['measurement_data'], 'consumer_sup_temp_extended.csv')
 
 supply_temp_prod = pd.read_csv(supply_temp_prod_file_path)
 mdot_prod = pd.read_csv(mdot_prod_file_path).replace(0, 0.0001).round(4) #replaced 0 flowrate instances with 0.0001 to avoid simulation error
@@ -149,9 +149,7 @@ def build_pp_net(pipes, junctions, customer_power, time_step, valve_pos,supply_p
         return pd.Series([None, None])
 
     consumer_data[['intermediate_x', 'intermediate_y']] = consumer_data.apply(calculate_intermediate_position, axis=1)
-    #consumer_data[['intermediate_x', 'intermediate_y']] = consumer_data.apply(calculate_intermediate_position, axis=1)
-
-    # Create a new DataFrame for intermediate junctions
+    
     intermediate_junctions = consumer_data[['intermediate_junction', 'intermediate_x', 'intermediate_y']].copy()
     intermediate_junctions.columns = ['ID', 'x', 'y']
     for Junction_ID, x, y in intermediate_junctions[['ID','x', 'y']].itertuples(index=False):
@@ -160,9 +158,8 @@ def build_pp_net(pipes, junctions, customer_power, time_step, valve_pos,supply_p
         
             pp.create_junction(net, pn_bar=1.0, tfluid_k=T_init, name=junct_name, index=Junction_ID, geodata=(x, y), note='consumer intermediate')
          
-    #! das kommt mehr als einmal vor daher parameter
-    #! keys = [ 'intermediate_junction','from_junction','Q_Watt','mdot','name']
-        for from_junct, to_junct, address in consumer_data[['from_junction', 'intermediate_junction','name']].apply(tuple, axis=1):
+
+    for from_junct, to_junct, address in consumer_data[['from_junction', 'intermediate_junction','name']].apply(tuple, axis=1):
 
         if address in mdot_cons.columns:
             mdot = mdot_cons[address].iloc[time_step]
@@ -402,36 +399,36 @@ df_flow_control_index = net.flow_control
 df_flow_control_index.to_csv(f'{save_directory}\\df_flow_control_index.csv', index=False)
 
 
-# plot.simple_plot(net, plot_sinks=True, plot_sources=True,
-#                      sink_size=0, source_size=0, valve_size=0, pump_size= 0.03, pump_color='green', flow_control_size=0.03,flow_control_color='red',
-#                      heat_exchanger_color='black', heat_exchanger_size=0.03,
-#                      junction_size=0.01)
+plot.simple_plot(net, plot_sinks=True, plot_sources=True,
+                     sink_size=0, source_size=0, valve_size=0, pump_size= 0.03, pump_color='green', flow_control_size=0.03,flow_control_color='red',
+                     heat_exchanger_color='black', heat_exchanger_size=0.03,
+                     junction_size=0.01)
 
 
-load_directory = directories['preprocessed_simulation_data']
-load_measurements_directory = directories['measurement_data']
+# load_directory = directories['preprocessed_simulation_data']
+# load_measurements_directory = directories['measurement_data']
 
-pres_pump_massflow = pd.read_csv(os.path.join(load_directory, 'df_pump_massflow.csv'))
-mass_pump_massflow = pd.read_csv(os.path.join(load_measurements_directory, 'producer_supply_flowrate_dec13.csv'))
-consumer_massflow = pd.read_csv(os.path.join(load_directory, 'df_hex_mdot_from.csv'))
-consumer_massflow['sum']= consumer_massflow.sum(axis=1)
-mass_pump_massflow['sum']=mass_pump_massflow.iloc[:, 1:].sum(axis=1)
-massflow = pd.DataFrame()
-massflow['mass_pump']= mass_pump_massflow['sum']
-massflow['pres_pump']= pres_pump_massflow
-massflow['producer_sum'] = mass_pump_massflow['sum'] + pres_pump_massflow.iloc[:, 0]
-massflow['consumer'] = consumer_massflow['sum']
-massflow.index = range(0, len(massflow))
+# pres_pump_massflow = pd.read_csv(os.path.join(load_directory, 'df_pump_massflow.csv'))
+# mass_pump_massflow = pd.read_csv(os.path.join(load_measurements_directory, 'producer_supply_flowrate_dec13.csv'))
+# consumer_massflow = pd.read_csv(os.path.join(load_directory, 'df_hex_mdot_from.csv'))
+# consumer_massflow['sum']= consumer_massflow.sum(axis=1)
+# mass_pump_massflow['sum']=mass_pump_massflow.iloc[:, 1:].sum(axis=1)
+# massflow = pd.DataFrame()
+# massflow['mass_pump']= mass_pump_massflow['sum']
+# massflow['pres_pump']= pres_pump_massflow
+# massflow['producer_sum'] = mass_pump_massflow['sum'] + pres_pump_massflow.iloc[:, 0]
+# massflow['consumer'] = consumer_massflow['sum']
+# massflow.index = range(0, len(massflow))
 
 
-# Plotting
-plt.figure(figsize=(10, 5))
-plt.plot(massflow.index, massflow['pres_pump'], label='Pressure Pump', color='blue')
-plt.plot(massflow.index, massflow['consumer'], label='Consumer_sum', color='orange')
-plt.plot(massflow.index, massflow['producer_sum'], label='producer_sum', color='green')
-plt.title('massflowrates')
-plt.xlabel('Timestep')
-plt.ylabel('Massflow kg/s')
-plt.legend()
-plt.grid()
-plt.show()
+# # Plotting
+# plt.figure(figsize=(10, 5))
+# plt.plot(massflow.index, massflow['pres_pump'], label='Pressure Pump', color='blue')
+# plt.plot(massflow.index, massflow['consumer'], label='Consumer_sum', color='orange')
+# plt.plot(massflow.index, massflow['producer_sum'], label='producer_sum', color='green')
+# plt.title('massflowrates')
+# plt.xlabel('Timestep')
+# plt.ylabel('Massflow kg/s')
+# plt.legend()
+# plt.grid()
+# plt.show()

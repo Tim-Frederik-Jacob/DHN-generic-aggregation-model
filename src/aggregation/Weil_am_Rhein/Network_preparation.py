@@ -4,7 +4,9 @@
 #* this code sets up a Graph from  the pandapipes simulation results of Weil am Rhein Network (Measurementdat from Dez 23)
 #* a reduced Network is created with the following properties :
 #* deleted demandless consumers, delete empty end of line pipes, in line placement of the consumers (short connection pipes from main pipe are aggregated), deleted Blind-nodes
-#* NOTE: this algorithm doenst delete any consumers yet, its just for preparation for the following aggregation model
+#* NOTE: this algorithm doenst aggregate any consumers yet, its just for preparation for the following aggregation model
+
+
 
 
 import networkx as nx
@@ -31,7 +33,7 @@ with open(json_file_path, 'r') as json_file:
 
 
 
-#! read in Simulated Network Data from original grid. Directories are sorted in JSON File
+#! read in Simulated Network Data from original grid. Directories are sorted in a JSON File
 
 
 load_directory = directories['Original_simulation_network_data']
@@ -63,7 +65,7 @@ for index, row in nodes_data.iterrows():
 for index, row in pipes_data.iterrows():
     G.add_edge(row['from_junction'], row['to_junction'], 
                type=row['type'],
-               length_km=row['length_km'],
+               length_m=row['length_km']*1000,
                diameter_m=row['diameter_m'],
                loss_coefficient=row['loss_coefficient'],
                alpha_w_per_m2k=row['alpha_w_per_m2k'],
@@ -81,7 +83,7 @@ for index, row in consumer_data.iterrows():
                Q_Watt=row['qext_w'],
                name=row['name'])
     
-#! #############################  FUNCTIONS ############################# 
+##############################  FUNCTIONS ############################# 
 
 
 def plot_graph(G):
@@ -96,23 +98,23 @@ def plot_graph(G):
         elif data['type'] == 'return':
             edge_colors.append('blue')
         elif data['type'] == 'consumer':
-            edge_colors.append('yellow')    
+            edge_colors.append('orange')    
         else:
             edge_colors.append('gray')  # Default color for other types, if needed
             
     for node, data in G.nodes(data=True):
         if data['note'] == 'consumer':
-            node_colors.append('yellow')
-            node_sizes.append(350) 
+            node_colors.append('orange')
+            node_sizes.append(100) 
         elif isinstance(data['note'], str) and 'producer' in data['note'].lower() and 'intermediate' in data['note'].lower():
             node_colors.append('purple')
-            node_sizes.append(250)  
+            node_sizes.append(100)  
         elif isinstance(data['note'], str) and 'producer' in data['note'].lower():
             node_colors.append('green')
             node_sizes.append(700) 
         else:
             node_colors.append('lightblue') 
-            node_sizes.append(250)  
+            node_sizes.append(100)  
 
     # Draw the graph with specified edge colors and node attributes
     position = {node: data['pos'] for node, data in G.nodes(data=True)}
@@ -121,38 +123,13 @@ def plot_graph(G):
     # Show the plot
     plt.show()
 
-def Volume(d, l):
-    r = d / 2
-    V = np.pi * (r ** 2) * l  # Volume of the cylinder
-      # Calculate the radius from the diameter
-    return V
-
-
-def calculate_delay_time(G, node1, node2):
-    diameter = G[node1][node2]['diameter_m']
-    length = G[node1][node2]['length_km']*1000
-    volume = Volume(diameter, length)
-    temperature = G.nodes[node1]['T_k']
-    rho_water = ED.rho_water(temperature)*1000
-    mdot = G[node1][node2]['mdot']
-    delay_time = volume * rho_water / mdot
-    
-    return delay_time
-
-
-plot_graph(G)
-
-
-#! ################### START AGGREGATION PREPERATION PROCESS #######################
+#################### START AGGREGATION PREPERATION PROCESS #######################
 
 pre_total_sum = G.number_of_edges() + G.number_of_nodes()
-count_con = 0   ### this counts whenever a consumer is deleted and is important for consumer Mapping
-count_pipe= 0   ### this counts whenever the a pipesegment is deleted or added  (deleted : + , added : - )
+
 
 ############################################ SET FIXED NODES THAT CANT BE AGGREATED ##################################################################
 
-
-# Create a list to store the filtered nodes
 fixed_nodes = []
 for node, data in G.nodes(data=True):
     note = data['note']
@@ -182,11 +159,10 @@ while True:
         if G.degree(node) == 1 and node not in fixed_node_ids:
             nodes_to_remove.append(node)
 
-    if not nodes_to_remove:  # If there are no more nodes to remove, exit the loop
+    if not nodes_to_remove:
         break
 
     for node in nodes_to_remove:
-        
         G.remove_node(node)  # Remove each node in the list
 
 #############################################     DELETE SEGMENTS IN PIPES        #########################################################
@@ -209,15 +185,15 @@ for node in segment_nodes:
     
     # Check if there is at least one predecessor and one successor
     if predecessors and successors:
-        N1 = predecessors[0]  # First predecessor
-        N2 = node             # Current node
-        N3 = successors[0]    # First successor
+        N1 = predecessors[0]  
+        N2 = node             
+        N3 = successors[0]    
         
         # Check if the types of the predecessor and successor are the same
         if G.nodes[N1]['type'] == G.nodes[N3]['type']:
             segmential_aggregation(G, N1, N2, N3)
             
-            count_pipe += 2
+         
 
 
 
@@ -254,7 +230,7 @@ for node in G.nodes():
                 # Remove the current edge
                 G.remove_edge(u, v)
 
-############################################ SET CONSUMER NODES IN LINE ############################################################################
+ #############################  in_line_aggregation for consumer , deleting the supply/return Edges that are shorter than 50 m ##############################
 
 supply_nodes = [node for node, data in G.nodes(data=True) if data['type'] == 'supply']
 
@@ -279,11 +255,8 @@ for branch_node in consumer_branch_nodes:
     non_consumer_nodes = [succ for succ in successors if H.nodes[succ].get('note') is None]
 
     if len(consumer_nodes) == 1:
-        
- #############################  in_line_aggregation for consumer , deleting the supply/return Edges that are shorter than 50 m ##############################
- 
-        C2_supply = consumer_nodes[0]  # One consumer node found
-        if G[C1_supply][C2_supply]['length_km'] <= 0.05: 
+        C2_supply = consumer_nodes[0] 
+        if G[C1_supply][C2_supply]['length_m'] <= 50: 
             C2_return= list(G.successors(C2_supply))[0]
             C1_return =list(G.successors(C2_return))[0]
             consumer_attributes  = G[C2_supply][C2_return]
@@ -295,14 +268,12 @@ for branch_node in consumer_branch_nodes:
             G.remove_node(C2_return)
             G.nodes[C1_supply]['note'] = ('consumer.1')
             G.nodes[C1_return]['note'] = ('consumer.1')
-            count_pipe +=2
-
-        
+            
     elif len(consumer_nodes) == 0 or len(consumer_nodes) == 2:
-    
         continue  
    
-### change consumer nodes-note to consumer 
+
+### change consumer nodes- note to consumer 
 
 for node, data in G.nodes(data=True):
     if data.get('note') == 'consumer.1':
@@ -310,6 +281,12 @@ for node, data in G.nodes(data=True):
         G.nodes[node]['aggregation_status'] = 'in_line_aggregation'  # Add new attribute
 
 
+#### delete consumers taht have always 0 demand over the whoel measurement data
+
+
+# leave_nodes_to_delete = [40, 197 ,38, 194, 195, 37]
+# for node in leave_nodes_to_delete:
+#      G.remove_node(node)
 
 
 total_sum = G.number_of_edges() + G.number_of_nodes()
@@ -317,7 +294,7 @@ total_sum = G.number_of_edges() + G.number_of_nodes()
 print(f'aggregation preparation process already deleted {pre_total_sum - total_sum} elements \naggragation Depth is : [{str((1 - total_sum / pre_total_sum) * 100)[:5]}%]')
 
 
-plot_graph(G)
+plot_graph(H)
 
 #! #################### SAVE NEW NETWORK DATA ################################
 
@@ -332,7 +309,7 @@ for u, v, attributes in G.edges(data=True):
             'from_junction': u,
             'to_junction': v,
             'type': attributes.get('type', None),  # Adjust if 'type' is stored differently
-            'length_km': attributes.get('length_km', None),
+            'length_km': attributes.get('length_m', None)/1000,
             'diameter_m': attributes.get('diameter_m', None),
             'loss_coefficient': attributes.get('loss_coefficient', None),
             'alpha_w_per_m2k': attributes.get('alpha_w_per_m2k', None),

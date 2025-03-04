@@ -7,12 +7,22 @@ import re
 import pandas as pd
 import matplotlib.pyplot as plt
 import sympy as sp
+import sys
 import os
+import json
+
+
+EmpData_path= 'h:\code\ma_jacob_tim\data'
+sys.path.append(EmpData_path)
 import EmpData as ED
 
+json_directory = r'h:\code\ma_jacob_tim\data'
+json_file_path = os.path.join(json_directory, 'directories.json')
+with open(json_file_path, 'r') as json_file:
+    directories = json.load(json_file)
 
-load_directory = r'h:\code\ma_jacob_tim\data\inputs\simulation'
-save_directory = r'h:\code\ma_jacob_tim\data\inputs\aggregation'
+load_directory = directories['miminmal_example_simulation_results']
+save_directory = directories['miminmal_example_aggregated_network_data']
 c_p = 4186 #J/kg·°C
 T_ambient = 273.15 + 10 #°C
 
@@ -69,6 +79,110 @@ columns = ['agg_Consumer', 'left Consumer', 'right Consumer','a_left','a_right',
 Consumer_mapping = pd.DataFrame(columns=columns)
 
 
+def plot_graph(G):
+    # Create lists for node colors and sizes
+    node_colors = []
+    node_sizes = []
+    edge_colors = []
+    
+    # Initialize default node size
+    default_node_size = 250
+
+    for u, v, data in G.edges(data=True):
+        edge_type = data.get('type', 'unknown')  # Default to 'unknown' if not found
+        if edge_type == 'supply':
+            edge_colors.append('red')
+        elif edge_type == 'return':
+            edge_colors.append('blue')
+        elif edge_type == 'consumer':
+            edge_colors.append('orange')    
+        else:
+            edge_colors.append('gray')  # Default color for other types
+            
+    for node, data in G.nodes(data=True):
+        node_type = data.get('type', 'unknown')  # Default to 'unknown' if not found
+        
+        # Set node colors based on specific node IDs
+        if node in [0, 12]:  # Check for node IDs 1 and 12
+            node_colors.append('green')  # Mark as producer nodes
+            node_sizes.append(700)  # Size for producer nodes
+        elif node_type == 'consumer':
+            node_colors.append('yellow')
+            node_sizes.append(350) 
+        elif 'producer' in node_type.lower():
+            node_colors.append('green')  # General producer color
+            node_sizes.append(700) 
+        else:
+            node_colors.append('lightblue') 
+            node_sizes.append(default_node_size)  # Default size for other nodes
+
+    # Ensure that node_sizes matches the number of nodes
+    if len(node_sizes) != len(G.nodes()):
+        node_sizes = [default_node_size] * len(G.nodes())
+
+    # Draw the graph with specified edge colors and node attributes
+    position = {node: data['pos'] for node, data in G.nodes(data=True)}
+    nx.draw(G, position, with_labels=True, node_color=node_colors, node_size=node_sizes, font_size=12, edge_color=edge_colors)
+    
+    # Create legend
+    red_patch = plt.Line2D([0], [0], marker='o', color='w', label='Supply pipes', markerfacecolor='red', markersize=10)
+    blue_patch = plt.Line2D([0], [0], marker='o', color='w', label='Return pipes', markerfacecolor='blue', markersize=10)
+    yellow_patch = plt.Line2D([0], [0], marker='o', color='w', label='Consumer', markerfacecolor='orange', markersize=10)
+    green_patch = plt.Line2D([0], [0], marker='o', color='w', label='Producer Nodes', markerfacecolor='green', markersize=10)
+
+    plt.legend(handles=[red_patch, blue_patch, yellow_patch, green_patch], loc='upper right')
+
+    # Show the plot
+    plt.show()
+    
+def plot_graph_without_legend(G):
+    # Create lists for node colors and sizes
+    node_colors = []
+    node_sizes = []
+    edge_colors = []
+    
+    # Initialize default node size
+    default_node_size = 250
+
+    for u, v, data in G.edges(data=True):
+        edge_type = data.get('type', 'unknown')  # Default to 'unknown' if not found
+        if edge_type == 'supply':
+            edge_colors.append('red')
+        elif edge_type == 'return':
+            edge_colors.append('blue')
+        elif edge_type == 'consumer':
+            edge_colors.append('orange')    
+        else:
+            edge_colors.append('gray')  # Default color for other types
+            
+    for node, data in G.nodes(data=True):
+        node_type = data.get('type', 'unknown')  # Default to 'unknown' if not found
+        
+        # Set node colors based on specific node IDs
+        if node in [0, 12]:  # Check for node IDs 1 and 12
+            node_colors.append('green')  # Mark as producer nodes
+            node_sizes.append(700)  # Size for producer nodes
+        elif node_type == 'consumer':
+            node_colors.append('orange')
+            node_sizes.append(350) 
+        elif 'producer' in node_type.lower():
+            node_colors.append('green')  # General producer color
+            node_sizes.append(700) 
+        else:
+            node_colors.append('lightblue') 
+            node_sizes.append(default_node_size)  # Default size for other nodes
+
+    # Ensure that node_sizes matches the number of nodes
+    if len(node_sizes) != len(G.nodes()):
+        node_sizes = [default_node_size] * len(G.nodes())
+
+    # Draw the graph with specified edge colors and node attributes
+    position = {node: data['pos'] for node, data in G.nodes(data=True)}
+    nx.draw(G, position, with_labels=True, node_color=node_colors, node_size=node_sizes, font_size=12, edge_color=edge_colors)
+
+    # Show the plot (without a legend)
+    plt.show()
+
 
 ##########################################################       CREATE GRAPH       ######################################################
 
@@ -89,7 +203,7 @@ G.remove_nodes_from(nodes_to_remove)
 ###Supply/return edges
 for index, row in pipes_data.iterrows():
     G.add_edge(row['from_junction'], row['to_junction'], 
-               type=['type'],
+               type=row['type'],
                length_km=row['length_km'],
                diameter_m=row['diameter_m'],
                loss_coefficient=row['loss_coefficient'],
@@ -110,11 +224,7 @@ for index, row in consumer_data.iterrows():
                Demand=row['Demand'])
           
 
-#### plot network
-
-# position = {node: data['pos'] for node, data in G.nodes(data=True)}
-# nx.draw(G, position, with_labels=True, node_color='lightblue', node_size=500, font_size=10)
-# plt.show()
+plot_graph(G)
 
 ############################################################################################################################
 ############################################                                 ###############################################
@@ -601,6 +711,7 @@ while True:
 
        
     elif branch_leave_paths and all(len(path) <= 2 for path in branch_leave_paths):
+        plot_graph_without_legend(G)
         ### get branch node 
         for path in branch_leave_paths:
             check_branch_node=path[0]
@@ -894,3 +1005,4 @@ aggregated_pipe_data.to_csv(os.path.join(save_directory, 'aggregated_pipe_data.c
 aggregated_node_data.to_csv(os.path.join(save_directory, 'aggregated_node_data.csv'), index=False)
 aggregated_consumer_data.to_csv(os.path.join(save_directory, 'aggregated_consumer_data.csv'), index=False)   
 
+plot_graph_without_legend(G)
