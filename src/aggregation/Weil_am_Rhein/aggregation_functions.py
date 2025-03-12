@@ -27,7 +27,18 @@ def Volume(d, l):
 
 
 def find_closest_node(G, target_node):
-    # Get the position of the target node
+    """
+    finds the closest node (of the opposite type supply <-> return) for target node based on Geo-Data (long,lat)
+    this helps to set up the mini network for aggregation process
+    
+    'args
+    :G: Full network Graph (supply and return lines)
+    :target_node: Supply Node 
+    
+    'return
+    :closest_node: closest return node by Geodata
+
+    """
     target_pos = G.nodes[target_node]['pos']
     
     closest_node = None
@@ -59,22 +70,21 @@ def find_closest_node(G, target_node):
 
 def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3_return):
     """
-    performs serial Aggregation. C2 gets deleted. C1 , And C3 get updated to C1' and C3'
+    performs serial Aggregation. C1,C2,C3 are three consumer in a serial line without any branches
+    Consumer C2 gets deleted and distributed to C1 and C3 based on properties. 
+    Delete nodes and edges in main Netowrk Graph G
+    Consumer Mapping dataframe gets updated 
     
     input:
-    :C1_supply , C1_return: Starting Nodes
-    :C2_supply , C2_return: Middle Nodes (aggregated)
-    :C3_supply , C3_return: End Nodes 
+    :G: complete Network Graph
+    :C1_supply: First Supply Nodes (remains)
+    :C2_supply: second supply Node (gets aggregated)
+    :C3_supply: Third Supply node (remains)
+    :C1_return: First return  Node (remains)
+    :C2_return: second  return Node (gets aggregated)
+    :C3_return: Third return node (remains)
+   
     
-    output:
-    :supply_edge_1_params
-    :return_edge_2_params  
-    :C1_new_params
-    :C3_new_params
-    :C1_new: C1 + apostrophe
-    :C3_new: C3 + apostrophe
-    :a_left: fraction of aggregated load added to left consumer
-    :a_right: fraction of aggregated load added to right consumer
     """
 ########################################            NEW PIPE GEOMETRY             ############################################  
     ### aggregated length
@@ -131,7 +141,7 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
     T_C3_return_new= G.nodes[C3_return]['T_k']+(G.nodes[C3_return]['T_k'] * total_sum_mdot_C3_return - total_sum_return)/(mdot_new_C3)
 
     #new aggregated Demand for C3
-    Demand_C3_new=mdot_new_C3*c_p*(G.nodes[C3_supply]['T_k']-T_C3_return_new)
+    Demand_C3_new= mdot_new_C3*4186*(G.nodes[C3_supply]['T_k']-T_C3_return_new)
 
     #new aggregated Demand for C1
     Demand_C1_new= G[C1_supply][C1_return]['Demand']+G[C2_supply][C2_return]['Demand']+G[C3_supply][C3_return]['Demand']-Demand_C3_new   
@@ -210,9 +220,12 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
     
 
 ##################################                   NEW EDGE PARAMETERS                #######################################
-
-    a_left= (Demand_C1_new-G[C1_supply][C1_return]['Demand'])/G[C2_supply][C2_return]['Demand']
-    a_right= (Demand_C3_new-G[C3_supply][C3_return]['Demand'])/G[C2_supply][C2_return]['Demand']
+    if G[C2_supply][C2_return]['Demand'] != 0:
+       a_left= (Demand_C1_new-G[C1_supply][C1_return]['Demand'])/G[C2_supply][C2_return]['Demand']
+       a_right= (Demand_C3_new-G[C3_supply][C3_return]['Demand'])/G[C2_supply][C2_return]['Demand']
+    else: 
+       a_left=0
+       a_right=0 
    
     supply_edge_1_params = {
         'type': 'supply',     
@@ -287,22 +300,22 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
 def branch_aggregation(G, C1_supply, C1_return, C2_supply, C2_return, C3_supply, C3_return,delay_1,delay_2):
     """
     performs Branch aggregation of a branch with 1 leave.
+    leave Node (delay_1) gets reconnected within main branch.
     
-    input:
+    'args
+    
     :delay 1: delaytime of the shorter branch 
-    :delay 2: delay time of main brnach , that gets preserved
-    :C1_supply , C1_return: Branch Nodes
-    :C2_supply , C2_return: Leave Nodes (aggregated )
-    :C3_supply , C3_return: Neighbor Nodes in Main Branch 
+    :delay 2: delay time of main brnach 
+    :C1_supply: supply branch Node
+    :C1_return: return branch Node
+    :C2_supply: supply leave node
+    :C2_return: return leave node
+    :C3_supply: Supply Node next to supply branch node
+    :C3_return: return node next to return brnach node
     
-    output:
-    :supply_edge_1_params
-    :return_edge_2_params  
-    :C1_new_params
-    :C3_new_params
-    :C1_new: C1 + apostrophe
-    :C3_new: C3 + apostrophe
+    
     """
+
 ############################################     NEW PIPE GEOMETRY        ############################################
 
     #new massflows
@@ -435,16 +448,13 @@ def branch_aggregation(G, C1_supply, C1_return, C2_supply, C2_return, C3_supply,
 
 def segmential_aggregation(G,N1,N2,N3):
     """
-    performs segementiel Aggregation. 
+    performs segementiel Aggregation. this function works for 3 Nodes in a row where the middle node is no consumer node
     
-    input:
+    'arg
     N1 : Starting Node 
     N2 : Middle Node (aggregated)
     N3 : End node
 
-    output:
-    :edge_params
-  
     """
     ### aggregated length
     l_new = G[N1][N2]['length_m'] + G[N2][N3]['length_m']
@@ -473,66 +483,6 @@ def segmential_aggregation(G,N1,N2,N3):
     
     # Remove the current node
     G.remove_node(N2)
-    
-    return  
-
-
-def branch_node_aggregation(G,B_sup, C_sup):
-    """
-    #*replaces the branch node  it with the next succesive consumer node 
-    the coordinates of the consumer node replaces the the branch node . This ensures that all brnach nodes all also consumer nodes for further aggregation process
-    
-    input:
-    B_sup : Branch Node supply (remains)
-    C_sup : Consumer Node supply (gets aggreagted)
-    
-
-    output:
-    -
-  
-    """
-    # set up mini network 
-    for neighbor in G.successors(C_sup):
-        if G[C_sup][neighbor]['type'] == 'consumer':
-            C_ret= neighbor
-    B_ret= find_closest_node(G,B_sup)
-    C_sup_pred= list(G.predecessors(C_sup))[0]
-    C_ret_succ= list(G.successors(C_ret))[0]
-    
-    consumer_edge_params = G[C_sup][C_ret]
-    G.add_edge(B_sup, B_ret, **consumer_edge_params)
-
-    new_sup_edge_params = {
-        'type': G.nodes[C_sup]['type'],     
-        'length_m': G[C_sup][B_sup]['length_m'] + G[C_sup_pred][C_sup]['length_m'],
-        'diameter_m':(G[C_sup][B_sup]['diameter_m'] + G[C_sup_pred][C_sup]['diameter_m'])/2,
-        'loss_coefficient':G[C_sup][B_sup]['loss_coefficient'],
-        'alpha_w_per_m2k': (G[C_sup][B_sup]['alpha_w_per_m2k']+G[C_sup_pred][C_sup]['alpha_w_per_m2k'])/2,
-        'return_temp': G[C_sup_pred][C_sup]['return_temp'],
-        'mdot':G[C_sup_pred][C_sup]['mdot'],         
-    }
-    
-    new_ret_edge_params = {
-        'type': G.nodes[C_ret]['type'],     
-        'length_m': G[B_ret][C_ret]['length_m'] + G[C_ret][C_ret_succ]['length_m'],
-        'diameter_m':(G[B_ret][C_ret]['diameter_m'] + G[C_ret][C_ret_succ]['diameter_m'])/2,
-        'loss_coefficient':G[B_ret][C_ret]['loss_coefficient'],
-        'alpha_w_per_m2k': (G[B_ret][C_ret]['alpha_w_per_m2k']+G[C_ret][C_ret_succ]['alpha_w_per_m2k'])/2,
-        'return_temp': G[C_ret][C_ret_succ]['return_temp'],
-        'mdot':G[C_ret][C_ret_succ]['mdot'],  
-    }
-    
-    G.remove_edge(C_sup_pred,C_sup)
-    G.remove_edge(C_sup,B_sup)
-    G.remove_edge(B_ret,C_ret)
-    G.remove_edge(C_ret,C_ret_succ)
-    G.remove_edge(C_sup,C_ret)
-    G.add_edge(C_sup_pred, B_sup, **new_sup_edge_params)
-    G.add_edge(B_ret, C_ret_succ, **new_ret_edge_params)   
-    G.remove_node(C_sup)
-    G.remove_node(C_ret)
-    G.nodes[B_sup]['note']='consumer'
-    G.nodes[B_ret]['note']='consumer'
     
     return  
 

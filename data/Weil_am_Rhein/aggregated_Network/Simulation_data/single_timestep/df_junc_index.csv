@@ -1,0 +1,54 @@
+name,pn_bar,tfluid_k,height_m,in_service,type,note
+J8,1.0,283.15,0.0,True,supply,consumer
+J12,1.0,283.15,0.0,True,supply,consumer
+J13,1.0,283.15,0.0,True,supply,consumer
+J14,1.0,283.15,0.0,True,supply,consumer
+J38,1.0,283.15,0.0,True,supply,consumer
+J84,1.0,283.15,0.0,True,supply,consumer
+J145,1.0,283.15,0.0,True,supply,consumer
+J166,1.0,283.15,0.0,True,return,consumer
+J169,1.0,283.15,0.0,True,return,consumer
+J170,1.0,283.15,0.0,True,return,consumer
+J171,1.0,283.15,0.0,True,return,consumer
+J194,1.0,283.15,0.0,True,return,consumer
+J239,1.0,283.15,0.0,True,return,consumer
+J302,1.0,283.15,0.0,True,return,consumer
+J320,1.0,283.15,0.0,True,supply,producer intermediate
+J321,1.0,283.15,0.0,True,supply,consumer
+J327,1.0,283.15,0.0,True,supply,consumer
+J333,1.0,283.15,0.0,True,supply,consumer
+J336,1.0,283.15,0.0,True,supply,consumer
+J340,1.0,283.15,0.0,True,supply,consumer
+J353,1.0,283.15,0.0,True,supply,consumer
+J354,1.0,283.15,0.0,True,supply,consumer
+J408,1.0,283.15,0.0,True,return,producer intermediate
+J409,1.0,283.15,0.0,True,return,consumer
+J412,1.0,283.15,0.0,True,return,consumer
+J416,1.0,283.15,0.0,True,return,consumer
+J422,1.0,283.15,0.0,True,return,consumer
+J431,1.0,283.15,0.0,True,return,consumer
+J441,1.0,283.15,0.0,True,return,consumer
+J443,1.0,283.15,0.0,True,return,consumer
+J493,1.0,283.15,0.0,True,supply,producer GS
+J494,1.0,283.15,0.0,True,return,producer GS
+J495,1.0,283.15,0.0,True,supply,producer RS
+J496,1.0,283.15,0.0,True,return,producer RS
+J497,1.0,283.15,0.0,True,return,producer OIL
+J498,1.0,283.15,0.0,True,supply,producer OIL
+J499,1.0,283.15,0.0,True,return,producer GS intermediate
+J500,1.0,283.15,0.0,True,return,producer RS Intermediate
+J501,1.0,283.15,0.0,True,return,producer OIL Intermediate
+J600,1.0,283.15,0.0,True,junction,consumer intermediate
+J601,1.0,283.15,0.0,True,junction,consumer intermediate
+J602,1.0,283.15,0.0,True,junction,consumer intermediate
+J603,1.0,283.15,0.0,True,junction,consumer intermediate
+J604,1.0,283.15,0.0,True,junction,consumer intermediate
+J605,1.0,283.15,0.0,True,junction,consumer intermediate
+J606,1.0,283.15,0.0,True,junction,consumer intermediate
+J607,1.0,283.15,0.0,True,junction,consumer intermediate
+J608,1.0,283.15,0.0,True,junction,consumer intermediate
+J609,1.0,283.15,0.0,True,junction,consumer intermediate
+J610,1.0,283.15,0.0,True,junction,consumer intermediate
+J611,1.0,283.15,0.0,True,junction,consumer intermediate
+J612,1.0,283.15,0.0,True,junction,consumer intermediate
+J613,1.0,283.15,0.0,True,junction,consumer intermediate

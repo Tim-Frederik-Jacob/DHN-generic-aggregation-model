@@ -1,5 +1,5 @@
 path_input:
-  xyz_path: "string"
+  xyz_path: "data/xyz.csv"
 
 
 path_output:

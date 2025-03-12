@@ -15,28 +15,21 @@ import matplotlib.pyplot as plt
 import sys
 from tqdm import tqdm
 
-#! You usally dont want to have code outside of functions, its cleaner if you have to do it in the end of the file with if __name__ == "__main__"
-#! otherwise it will run all the time when calling the script
 
-json_directory = r'h:\code\ma_jacob_tim\data'
-json_file_path = os.path.join(json_directory, 'directories.json')
-with open(json_file_path, 'r') as json_file:
-    directories = json.load(json_file)
 
-save_directory = directories['preprocessed_simulation_data_single_timestep']
-#! hard coded staff! is it also possible to reference without hard codeing 
-#!clean is to reference from the current_dir
 current_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.join(current_dir, ".."))
-#! or also put it in an config.yaml file, then you dont need to define the paths every time
-#! load config.yaml
-# load_directory_aggreation = os.path.join(current_dir, '..', '..', "data", config["input_path"]["xyz"])
 
+repo_dir = os.path.join(current_dir, "../..")
+with open(os.path.join(current_dir, "../..", "data/directories.json"), 'r') as json_file:
+    directories = json.load(json_file)
+    
+save_directory = directories['preprocessed_simulation_data_single_timestep']
 ### aggregated data 
 
-pipes_file_path = os.path.join(directories['preprocessed_Network_data'], 'aggregated_pipe_data.csv')
-nodes_file_path = os.path.join(directories['preprocessed_Network_data'], 'aggregated_node_data.csv')
-consumer_file_path = os.path.join(directories['preprocessed_Network_data'], 'aggregated_consumer_data.csv')
+pipes_file_path = os.path.join(repo_dir, directories['preprocessed_Network_data'], 'aggregated_pipe_data.csv')
+nodes_file_path = os.path.join(repo_dir, directories['preprocessed_Network_data'], 'aggregated_node_data.csv')
+consumer_file_path = os.path.join(repo_dir, directories['preprocessed_Network_data'], 'aggregated_consumer_data.csv')
 
 pipes_data = pd.read_csv(pipes_file_path)   
 junction_data = pd.read_csv(nodes_file_path)   
@@ -63,34 +56,20 @@ pressure_directory =directories['Original_simulation_results']
 pressure_data = pd.read_csv(f'{pressure_directory}\\updated_df_junc_prsr.csv' ,usecols=[445,446],skiprows=1)
 
 
-def build_pp_net(pipes, junctions, customer_power, time_step, valve_pos,supply_pressure, pressure_lift):
+
+def build_pp_net(pipes, junctions, customer_power, time_step ,supply_pressure, pressure_lift):
 
     """
-    * build_pp_net is the main function which defines all the components and creates the network in Pandapipes
+    build_pp_net is the main function which defines all the components and creates the network in Pandapipes
 
-    ' Parameters
-    :param df_geo_pipes: All the pipe information (except the newly created perpendicular pipes) of the Weil am Rhein network
-    :type df_geo_pipes: pandas Dataframe 
-
-    :param df_geo_junctions: All the junction information (except the newly created perpendicular pipes junctions) of the Weil am Rhein network
-    :type df_geo_junctions: pandas Dataframe 
+    ' Args
     
-    :param time_step: current time step, necessary for updating massflow and demand
-
-    :param df_customer_power: The load profile data of the consumers
-    :type df_customer_power: pandas Dataframe 
-
-    :param time_step: Current timestep/ Iterator in the timeseries simulation
-    :type time_step: int
-
-    :param valve_pos: Initial bypass valve position
-    :type valve_pos: int
-
-    ' Return
-    :param net: Network
-    :type net:
-
+    :pipes: pipe data (from_junction,to_junction,type,length_km,diameter_m,loss_coefficient,alpha_w_per_m2k)
+    :nodes: node data (ID,p_bar,t_k,type,x,y)
+    :customer_power:
+    
     """
+
 
     global net
 
@@ -103,8 +82,11 @@ def build_pp_net(pipes, junctions, customer_power, time_step, valve_pos,supply_p
     pp.get_fluid(net).add_property('heat_capacity',pp.FluidPropertyConstant(4186), overwrite=True, warn_on_duplicates=False)
     pp.get_fluid(net).add_property('density',pp.FluidPropertyConstant(1000), overwrite=True, warn_on_duplicates=False)
     pp.get_fluid(net).add_property('viscosity',pp.FluidPropertyConstant(0.001002), overwrite=True, warn_on_duplicates=False)
-
-    #######################################  Junctions  #############################################################################
+    
+    
+#######################################################################################################################################################
+#######################################           JUNCTIONS               #############################################################################
+#######################################################################################################################################################
 
     T_init = 273.15 + 10 #Initial junction temperature
 
@@ -114,8 +96,9 @@ def build_pp_net(pipes, junctions, customer_power, time_step, valve_pos,supply_p
          
          pp.create_junction(net, pn_bar=1.0, tfluid_k=T_init, name=junct_name, index=Junction_ID, geodata=(x, y) ,type = pipetype ,note =note)
          
-    ####################################   Network's default pipes   ##############################################################
-
+#######################################################################################################################################################
+#######################################              PIPES                #############################################################################
+#######################################################################################################################################################
     t_amb = 273.15 + 10 # Initial pipe ambient (ground) temperature
     
     for from_junct, to_junct,type,length_km,diameter_m,loss_coefficient,heat_transfer_coef,note\
@@ -126,10 +109,9 @@ def build_pp_net(pipes, junctions, customer_power, time_step, valve_pos,supply_p
                                         k_mm=0.01,loss_coefficient=loss_coefficient, sections=1, alpha_w_per_m2k=heat_transfer_coef, text_k=t_amb, 
                                         name=note, type=type)
     
-
-    #!####################### Consumer heat exchanger and flow control  ############################################
- 
-    # TODO: mapping from aggregated consumer data to  measurement flowrates
+#######################################################################################################################################################
+#######################################              CONSUMER             #############################################################################
+#######################################################################################################################################################
     
     consumer_data['intermediate_junction'] = range(600, 600 + len(consumer_data))
 
@@ -137,7 +119,15 @@ def build_pp_net(pipes, junctions, customer_power, time_step, valve_pos,supply_p
 
     # Function to calculate the mean positions
     def calculate_intermediate_position(row):
-        #! jede funktion kriegt einen Kommentar
+        """ calculates intermediate position of start and end node of a consumer. 
+        intermediate junction is the end of flow_control and beginning of heat_exchanger
+    
+        Args:
+            :row: consumer_data row
+
+        Returns:
+            :x,y: long,lat
+        """
         from_pos = positions.get(row['from_junction'])
         to_pos = positions.get(row['to_junction'])
 
@@ -166,33 +156,35 @@ def build_pp_net(pipes, junctions, customer_power, time_step, valve_pos,supply_p
         else:
             mdot = 0.0001
         pp.create_flow_control(net, from_junction=from_junct,
-                                to_junction=to_junct, controlled_mdot_kg_per_s=mdot,diameter_m=25e-3, 
+                                to_junction=to_junct, controlled_mdot_kg_per_s=mdot,#diameter_m=25e-3, 
                                 control_active= True, in_service=True, name=address) # creating consumer flow control
 
         
     for from_junct,to_junct,address in consumer_data[['intermediate_junction','to_junction','name']].apply(tuple, axis=1):
        
         if address in df_customer_power.columns:
-            demand = (df_customer_power[address].iloc[time_step])*1000 #in Watts
+            demand = (df_customer_power[address].iloc[time_step])*1000
         else:
             demand = 0   
         pp.create_heat_exchanger(net, from_junction=from_junct,
-                                to_junction=to_junct, diameter_m=25e-3,
+                                to_junction=to_junct, #diameter_m=25e-3,
                                 qext_w=demand, loss_coefficient=0, name=address) # consumer hex creation
 
  
 
-    #! #! nur für wichtige Kommentare und Anmerkungen!
-    #!############################################## Production plant  ######################################################################################
+
+#######################################################################################################################################################
+#######################################              PRODUCER              ############################################################################
+#######################################################################################################################################################
 
     sup_idx = [493,495,320] # Supply junctions #!hard coded !config
     inter_idx=[499,500,501] # intermediate junctions
     rtn_idx = [494,496,408] # Return junctions of the producers
     plants = ['Gemeinschaftschule','Real Schule','Oil Boiler'] 
-    Prsr_supplier_bar = [5,5,5] # Initial supply pressure of the mass pump of these producers
+    Prsr_supplier_bar = [5,5,5] # Initial supply pressure of the mass pump of producers
     
     for idx, (sup_idx,inter_idx, rtn_idx, plant, prsr) in enumerate(zip(sup_idx,inter_idx, rtn_idx, plants, Prsr_supplier_bar), start=1):
-        mdot = mdot_prod[plant].iloc[time_step] #Producer mass flow rate from the measurement data
+        mdot = mdot_prod[plant].iloc[time_step]  #Producer mass flow rate from the measurement data
         t_supply = supply_temp_prod[plant].iloc[time_step] #Producer supply temperature from the measurement data
         print(plant, mdot,  t_supply)
 
@@ -205,6 +197,7 @@ def build_pp_net(pipes, junctions, customer_power, time_step, valve_pos,supply_p
                                             in_service=True, name=plant) # flow control creation
    
     t_supply_buffer = supply_temp_prod['HZ_Römerstrasse'].iloc[time_step] #biomass boiler supply temperature
+    
     buffer_pump = pp.create_circ_pump_const_pressure(net, return_junction= 497, flow_junction= 498, p_flow_bar= supply_pressure, plift_bar=pressure_lift, t_flow_k= t_supply_buffer,
                                                 name='Romerstrasse_buffer_pump', in_service=True) # creating pressure pump
     
@@ -213,12 +206,11 @@ def build_pp_net(pipes, junctions, customer_power, time_step, valve_pos,supply_p
         
 def run_simulation(time_step):  
     """
+    runs pandapipes pipeflow for give time_step
     
-
-    ' Parameters
-    :param time_step: Current timestep/ Iterator in the timeseries simulation
-    :type time_step: int
-
+    'Args
+    :time_step:
+    
     """
     try:
         print("Starting pipeflow simulation...")
@@ -239,7 +231,12 @@ def run_simulation(time_step):
 
 
 def result_sim(time_step):
-    #! comment
+    """
+    creates results dataframe within every time_step
+    
+    Args:
+    :time_step:
+    """
     global save_directory
     
     # Ensure save_directory exists
@@ -336,16 +333,13 @@ df_junc_prsr,df_junc_temp, df_pipe_massflow_from, df_pipe_massflow_to, df_pipe_t
     df_pipe_prsr_from, df_pipe_prsr_to, df_hex_mdot_from, df_hex_mdot_to, df_hex_power, df_hex_temp_from, df_hex_temp_to, \
     df_flwctrl_mdot_from, df_flwctrl_mdot_to, df_flwctrl_prsr_from,df_flwctrl_prsr_to, df_pump_massflow  = dataframes        
 
-valve_pos_track_list = [] # A dataframe to to track the final valve position in every timestep
-valve_pos_track = pd.DataFrame(columns = ['valve_pos'])
-
-#!############################################## Final Execution  ######################################################################################
-
+#######################################################################################################################################################
+###############################################           Final Execution            ##################################################################
+#######################################################################################################################################################
 
 time_step = 34
     # Initialize variables for each time step
 cond = False  # Condition to check if the simulation has converged
-valve_pos = 0.5  # Initial valve position
 attempt_count = 0  # Counter for the number of attempts to run the simulation
 max_attempts = 1  # Maximum number of attempts to run the simulation
 sup_prsr = pressure_data.iloc[time_step, 1] 
@@ -354,34 +348,29 @@ final_successful_valve_pos = None  # Variable to store the final successful valv
 last_successful_diff_prsr = None  # Variable to store the last successful differential pressure
 
 # Build the network for the current time step
-build_pp_net(pipes_data, junction_data, df_customer_power, time_step, valve_pos, sup_prsr, prsr_lift)
+build_pp_net(pipes_data, junction_data, df_customer_power, time_step, sup_prsr, prsr_lift)
 last_successful_diff_prsr = run_simulation(time_step)
 
 
+#######################################################################################################################################################
+###############################################           Data postprocessing         #################################################################
+#######################################################################################################################################################
 
+# links Pandapipes ID to the junction results (temperature & pressure) for better data analyzing
 
-# Load the DataFrames
 df_junc_index = pd.read_csv(f'{save_directory}\\df_junc_index.csv')
 df_junc_temp = pd.read_csv(f'{save_directory}\\df_junc_temp.csv', header=None)
 df_junc_prsr = pd.read_csv(f'{save_directory}\\df_junc_prsr.csv', header=None)
 
-# Extract the names from df_junc_index
 junction_names = df_junc_index['name'].values
-
-# Insert the names as the first row in df_junc_temp
 df_junc_temp = pd.DataFrame(np.vstack([junction_names, df_junc_temp.values]), 
                             index=['name'] + df_junc_temp.index.tolist(), 
                             columns=df_junc_temp.columns)
-
-# Insert the names as the first row in df_junc_prsrs
 df_junc_prsr = pd.DataFrame(np.vstack([junction_names, df_junc_prsr.values]), 
                              index=['name'] + df_junc_prsr.index.tolist(), 
                              columns=df_junc_prsr.columns)
-
 df_junc_prsr = df_junc_prsr.drop(index=[0])
 df_junc_temp = df_junc_temp.drop(index=0)
-
-
 
 df_junc_temp.to_csv(f'{save_directory}\\updated_df_junc_temp.csv', index=False)
 df_junc_prsr.to_csv(f'{save_directory}\\updated_df_junc_prsr.csv', index=False)
@@ -393,36 +382,13 @@ df_flow_control_index = net.flow_control
 df_flow_control_index.to_csv(f'{save_directory}\\df_flow_control_index.csv', index=False)
 
 
-plot.simple_plot(net, plot_sinks=True, plot_sources=True,
-                     sink_size=0, source_size=0, valve_size=0, pump_size= 0.03, pump_color='green', flow_control_size=0.03,flow_control_color='red',
-                     heat_exchanger_color='black', heat_exchanger_size=0.03,
-                     junction_size=0.01)
+#######################################################################################################################################################
+###############################################           Plot             ############################################################################
+#######################################################################################################################################################
+
+# plot.simple_plot(net, plot_sinks=True, plot_sources=True,
+#                      sink_size=0, source_size=0, valve_size=0, pump_size= 0.03, pump_color='green', flow_control_size=0.03,flow_control_color='red',
+#                      heat_exchanger_color='black', heat_exchanger_size=0.03,
+#                      junction_size=0.01)
 
 
-# load_directory = directories['preprocessed_simulation_data']
-# load_measurements_directory = directories['measurement_data']
-
-# pres_pump_massflow = pd.read_csv(os.path.join(load_directory, 'df_pump_massflow.csv'))
-# mass_pump_massflow = pd.read_csv(os.path.join(load_measurements_directory, 'producer_supply_flowrate_dec13.csv'))
-# consumer_massflow = pd.read_csv(os.path.join(load_directory, 'df_hex_mdot_from.csv'))
-# consumer_massflow['sum']= consumer_massflow.sum(axis=1)
-# mass_pump_massflow['sum']=mass_pump_massflow.iloc[:, 1:].sum(axis=1)
-# massflow = pd.DataFrame()
-# massflow['mass_pump']= mass_pump_massflow['sum']
-# massflow['pres_pump']= pres_pump_massflow
-# massflow['producer_sum'] = mass_pump_massflow['sum'] + pres_pump_massflow.iloc[:, 0]
-# massflow['consumer'] = consumer_massflow['sum']
-# massflow.index = range(0, len(massflow))
-
-
-# # Plotting
-# plt.figure(figsize=(10, 5))
-# plt.plot(massflow.index, massflow['pres_pump'], label='Pressure Pump', color='blue')
-# plt.plot(massflow.index, massflow['consumer'], label='Consumer_sum', color='orange')
-# plt.plot(massflow.index, massflow['producer_sum'], label='producer_sum', color='green')
-# plt.title('massflowrates')
-# plt.xlabel('Timestep')
-# plt.ylabel('Massflow kg/s')
-# plt.legend()
-# plt.grid()
-# plt.show()

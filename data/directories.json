@@ -1,11 +1,13 @@
 {
-    "Original_simulation_results": "h:\\code\\ma_jacob_tim\\data\\Weil_am_Rhein\\Simulation_Sadman\\Simulation_data",
-    "Original_simulation_network_data": "h:\\code\\ma_jacob_tim\\data\\Weil_am_Rhein\\Simulation_Sadman\\Network_data",
-    "measurement_data": "h:\\code\\ma_jacob_tim\\data\\Weil_am_Rhein\\Simulation_Sadman\\measurement_data",
-    "preprocessed_Network_data": "h:\\code\\ma_jacob_tim\\data\\Weil_am_Rhein\\preprocessed_network\\Network_data",
-    "preprocessed_simulation_data": "h:\\code\\ma_jacob_tim\\data\\Weil_am_Rhein\\preprocessed_network\\Simulation_data",
-    "preprocessed_simulation_data_single_timestep": "h:\\code\\ma_jacob_tim\\data\\Weil_am_Rhein\\preprocessed_network\\Simulation_data\\single_timestep",
-    "aggregated_Network_data": "h:\\code\\ma_jacob_tim\\data\\Weil_am_Rhein\\aggregated_Network\\Network_data",
-    "miminmal_example_aggregated_network_data": "h:\\code\\ma_jacob_tim\\data\\minimal example\\aggregated_network_data",
-    "miminmal_example_simulation_results": "h:\\code\\ma_jacob_tim\\data\\minimal example\\original_network_simulation_results"
+    "Original_simulation_results": "data\\Weil_am_Rhein\\Simulation_Sadman\\Simulation_data",
+    "Original_simulation_network_data": "data\\Weil_am_Rhein\\Simulation_Sadman\\Network_data",
+    "measurement_data": "data\\Weil_am_Rhein\\measurement_data",
+    "preprocessed_Network_data": "data\\Weil_am_Rhein\\preprocessed_network\\Network_data",
+    "preprocessed_simulation_data_full_day": "data\\Weil_am_Rhein\\preprocessed_network\\Simulation_data",
+    "preprocessed_simulation_data_single_timestep": "data\\Weil_am_Rhein\\preprocessed_network\\Simulation_data\\single_timestep",
+    "aggregated_Network_data": "data\\Weil_am_Rhein\\aggregated_Network\\Network_data",
+    "aggregated_Network_simulation_results_single_timstep": "data\\Weil_am_Rhein\\aggregated_Network\\Simulation_data\\single_timestep",
+    "aggregated_Network_simulation_results_full_day": "data\\Weil_am_Rhein\\aggregated_Network\\Simulation_data\\full_day",
+    "miminmal_example_aggregated_network_data": "data\\minimal example\\aggregated_network_data",
+    "miminmal_example_simulation_results": "\\data\\minimal example\\original_network_simulation_results"
 }

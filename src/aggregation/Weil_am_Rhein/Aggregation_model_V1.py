@@ -18,77 +18,34 @@ import os
 import json
 import math
 from collections import Counter
-from aggregation_functions import serial_aggregation , branch_aggregation , segmential_aggregation, branch_node_aggregation
+from aggregation_functions import serial_aggregation , branch_aggregation , segmential_aggregation
 from data_processing import pandapipes_to_networkx, networkx_to_pandapipes
 
 EmpData_path= 'h:\code\ma_jacob_tim\data'
 sys.path.append(EmpData_path)
 import EmpData as ED
 
-json_directory = r'h:\code\ma_jacob_tim\data'
-json_file_path = os.path.join(json_directory, 'directories.json')
-with open(json_file_path, 'r') as json_file:
+current_dir = os.path.dirname(os.path.abspath(__file__))
+repo_dir = os.path.join(current_dir, "../..")
+
+with open(os.path.join(current_dir, "../../..", "data/directories.json"), 'r') as json_file:
     directories = json.load(json_file)
 
 load_directory = directories['preprocessed_simulation_data_single_timestep']
 save_directory = directories['aggregated_Network_data']
 
 
-
-time_step = 34  # this time step has the least demandless consumers (3 out of 58 consumers )
-# TODO lastfall mit den meisten Consumern mit demand != 0 wählen 
-# TODO function für daten einlesen und ausgabe
-
-
-nodes_data,pipes_data,consumer_data = pandapipes_to_networkx(load_directory)
-
-
-#!######################################       SET UP GRAPH FROM PP DATA       ######################################################
-
-
-G = nx.DiGraph()
-
-### Create nodes from nodes_data 
-                      
-for index, row in nodes_data.iterrows():
-    G.add_node(row['name'], 
-               p_bar=row['p_bar'],
-               T_k=row['T_K'], 
-               type=row['type'],
-               pos=(row['x'],row['y']), 
-               note=row.get('note', 'NaN'))
-    
-
-#### create supply/return  edges 
-
-for index, row in pipes_data.iterrows():
-    G.add_edge(row['from_junction'], row['to_junction'], 
-               type=row['type'],
-               length_m=row['length_km']*1000,
-               diameter_m=row['diameter_m'],
-               loss_coefficient=row['loss_coefficient'],
-               alpha_w_per_m2k=row['alpha_w_per_m2k'],
-               return_temp=row['return_temp'],
-               mdot=row['mdot'],
-               note=row['name'])
-
-
-#### create consumer edges 
-for index, row in consumer_data.iterrows():
-    G.add_edge(row['from_junction'], row['to_junction'], 
-               type= 'consumer',
-               return_temp=row['return_temp'],
-               mdot=row['mdot'],
-               Demand=row['qext_w'],
-               name=row['name'],
-               aggregation_status= f"C{row['from_junction']}"
-               )
-
-
 #!######################################       functions       ######################################################
 
 def plot_graph(G):
-    # Create lists for node colors and sizes
+    """
+    plots Graph with different Color settings and geodata from Nodes
+
+    Args:
+        G (nx.Graph()): directed Graph
+        
+    """
+    
     node_colors = []
     node_sizes = []
     edge_colors = []
@@ -116,8 +73,14 @@ def plot_graph(G):
         else:
             node_colors.append('lightblue') 
             node_sizes.append(250)  
+    
+    # red_patch = plt.Line2D([0], [0], marker='o', color='w', label='Supply pipes', markerfacecolor='red', markersize=10)
+    # blue_patch = plt.Line2D([0], [0], marker='o', color='w', label='Return pipes', markerfacecolor='blue', markersize=10)
+    # orange_patch = plt.Line2D([0], [0], marker='o', color='w', label='Consumer', markerfacecolor='orange', markersize=10)
+    # green_patch = plt.Line2D([0], [0], marker='o', color='w', label='Producer Nodes', markerfacecolor='green', markersize=10)
 
-    # Draw the graph with specified edge colors and node attributes
+    # plt.legend(handles=[red_patch, blue_patch, orange_patch, green_patch], loc='upper right')
+
     position = {node: data['pos'] for node, data in G.nodes(data=True)}
     nx.draw(G, position, with_labels=True, node_color=node_colors, node_size=node_sizes, font_size=12, edge_color=edge_colors)
     
@@ -125,58 +88,34 @@ def plot_graph(G):
     plt.show()
     
 
-def plot_graph_with_legend(G):
-    # Create lists for node colors and sizes
-    node_colors = []
-    node_sizes = []
-    edge_colors = []
-    
-    for u, v, data in G.edges(data=True):
-        if data['type'] == 'supply':
-            edge_colors.append('red')
-        elif data['type'] == 'return':
-            edge_colors.append('blue')
-        elif data['type'] == 'consumer':
-            edge_colors.append('orange')    
-        else:
-            edge_colors.append('gray')  # Default color for other types, if needed
-            
-    for node, data in G.nodes(data=True):
-        if data['note'] == 'consumer':
-            node_colors.append('orange')
-            node_sizes.append(350) 
-        elif isinstance(data['note'], str) and 'producer' in data['note'].lower() and 'intermediate' in data['note'].lower():
-            node_colors.append('purple')
-            node_sizes.append(250)  
-        elif isinstance(data['note'], str) and 'producer' in data['note'].lower():
-            node_colors.append('green')
-            node_sizes.append(700) 
-        else:
-            node_colors.append('lightblue') 
-            node_sizes.append(250)  
-    red_patch = plt.Line2D([0], [0], marker='o', color='w', label='Supply pipes', markerfacecolor='red', markersize=10)
-    blue_patch = plt.Line2D([0], [0], marker='o', color='w', label='Return pipes', markerfacecolor='blue', markersize=10)
-    orange_patch = plt.Line2D([0], [0], marker='o', color='w', label='Consumer', markerfacecolor='orange', markersize=10)
-    green_patch = plt.Line2D([0], [0], marker='o', color='w', label='Producer Nodes', markerfacecolor='green', markersize=10)
-
-    plt.legend(handles=[red_patch, blue_patch, orange_patch, green_patch], loc='upper right')
-    # Draw the graph with specified edge colors and node attributes
-    position = {node: data['pos'] for node, data in G.nodes(data=True)}
-    nx.draw(G, position, with_labels=False, node_color=node_colors, node_size=node_sizes, font_size=12, edge_color=edge_colors)
-    
-    # Show the plot
-    plt.show()
-
-
 #TODO define docstrings with standart PEP 257 and add - > return(param)
 def Volume(d, l):
+    """ calculate volume of a pipe
+
+    Args:
+        d (float): diameter 
+        l (float): length 
+
+    Returns:
+        Volume : float
+    """
+    
     r = d / 2
     V = np.pi * (r ** 2) * l  
     return V
 
 
 def calculate_delay_time(G, node1, node2):
-    
+    """ calculate delay_time of a pipe 
+
+    Args:
+        :G: 
+        :node1: pipe starting node
+        :node2: pipe end node
+
+    Returns:
+        :delay_time(float): delay time in s
+    """
     diameter = G[node1][node2]['diameter_m']
     length = G[node1][node2]['length_m']
     volume = Volume(diameter, length)
@@ -192,8 +131,8 @@ def find_closest_node(G, target_node):
     Finds the closest node to the target_node that is of type 'return'.
     
     Args:
-        G: The graph in which to perform the search.
-        target_node: The node to which the closest node should be found.
+        :G: The graph in which to perform the search.
+        :target_node: The node to which the closest node should be found.
 
     Returns:
         closest_node: The nearest node of type 'return' or None if none is found.
@@ -289,12 +228,20 @@ def serial_agg_mini_network(G,C1_supply,C2_supply,C3_supply):
 
 def find_branch_and_leave_paths(H):
     """
-    scans the network and finds all branches_paths paths between branch_nodes and leave nodes 
+    scans the supply network Graph to find:
+    branch_nodes: all node that have multiple outgoing edges
+    leave_nodes: all nodes taht are at the end of a line (degree ==1 )
+    branch_paths (paths with no other brnaches between two branch nodes)
+    branch_leave_paths: paths between branch_nodes and leave nodes 
     
-    input
-    H : Graph with only supply nodes 
+    Args
+    :H: Graph with only supply nodes 
     
     output
+    :branch_paths (list): all consecutive nodes in a line between to branch nodes
+    :branch_leave_paths (list):all consecutive nodes in a line between a leave and a branch node
+    :branch_nodes (list): all branch Nodes 
+    :leave_nodes (list): all leave nodes
     
     """
     branch_nodes = [
@@ -339,6 +286,68 @@ def find_branch_and_leave_paths(H):
 
 
 
+#!######################################       SET UP GRAPH FROM PP DATA       ######################################################
+
+nodes_data,pipes_data,consumer_data = pandapipes_to_networkx(load_directory)
+
+def create_network_graph(nodes_data, pipes_data, consumer_data):
+    """
+    Create a directed graph from node, pipe, and consumer data.
+
+    Parameters:
+    :nodes_data: 
+    :pipes_data:
+    :consumer_data: 
+
+    Returns:
+    :G(nx.DiGraph): The constructed directed graph.
+    :consumer_mapping (df): updated consumer_mapping dataframe
+    """
+    G = nx.DiGraph()
+
+    # Create nodes from nodes_data 
+    for index, row in nodes_data.iterrows():
+        G.add_node(row['name'], 
+                   p_bar=row['p_bar'],
+                   T_k=row['T_K'], 
+                   type=row['type'],
+                   pos=(row['x'], row['y']), 
+                   note=row.get('note', 'NaN'))
+
+    # Create supply/return edges 
+    for index, row in pipes_data.iterrows():
+        G.add_edge(row['from_junction'], row['to_junction'], 
+                   type=row['type'],
+                   length_m=row['length_km'] * 1000,
+                   diameter_m=row['diameter_m'],
+                   loss_coefficient=row['loss_coefficient'],
+                   alpha_w_per_m2k=row['alpha_w_per_m2k'],
+                   return_temp=row['return_temp'],
+                   mdot=row['mdot'],
+                   note=row['name'])
+
+    # Create consumer edges 
+    for index, row in consumer_data.iterrows():
+        G.add_edge(row['from_junction'], row['to_junction'], 
+                   type='consumer',
+                   return_temp=row['return_temp'],
+                   mdot=row['mdot'],
+                   Demand=row['qext_w'],
+                   name=row['name'],
+                   aggregation_status=f"C{row['from_junction']}")
+
+    # Create consumer mapping DataFrame
+    consumer_mapping = pd.DataFrame(
+        [(edge_data['name'], edge_data['aggregation_status']) 
+         for _, _, edge_data in G.edges(data=True) 
+         if edge_data['type'] == 'consumer'],
+        columns=['name', 'aggregation_status']
+    )
+
+    return G, consumer_mapping
+
+G, consumer_mapping = create_network_graph(nodes_data, pipes_data, consumer_data)
+
 ############################################ SET FIXED NODES THAT CANT BE AGGREATED ##################################################################
 
 fixed_nodes = []
@@ -352,12 +361,8 @@ fixed_node_ids = [item['geo_ID'] for item in fixed_nodes]
 
 bidirectional_line_nodes  = [12, 170, 169, 13, 14, 171, 409, 321, 336, 412, 354, 443, 8, 166, 353, 340]
 fixed_node_ids.extend(bidirectional_line_nodes)
-
-
-### Consumer Mapping df
 count_con = 0 
-columns = ['agg_Consumer', 'left Consumer', 'right Consumer','a_left','a_right','left C_altered','right C_altered']
-Consumer_mapping = pd.DataFrame(columns=columns)
+
 
     
 total_sum = G.number_of_edges() + G.number_of_nodes()
@@ -376,9 +381,6 @@ prio_2 = False
 prio_3 = False
 prio_4 = True
 
-
-
-trouble_nodes = [401]
 while True:
 
 ###########################                  CREATE SUBGRAPH WITH ONLY SUPPLY NODES             ###################################
@@ -398,8 +400,7 @@ while True:
     
     
 
-#!#################################     PRIO 0: Delete Consumer with Demand = 0 (in the regarded timestep) ######################################## 
-# TODO : Consumer mapping for deleted consumer with 0 demand   
+#!#################################     PRIO 0: Delete Consumer with Demand = 0 (in the regarded timestep) ########################################  
 # delete all Consumers with a Demand = 0 , this can vary with each timestep that is chosen for aggregation Model 
     if not prio_0: 
         
@@ -570,22 +571,27 @@ while True:
 
            prio_4 = True
     
-    if prio_0 and prio_1 and prio_2 and prio_3:
+    
+    
+    
+    
+    if prio_0 and prio_1 and prio_2 and prio_3 and prio_4:
         break    
+    
+    
+    
 
-    
-    
-    
-    
+   
 plot_graph(H)
 
 
 
-
-#!##########################################################        CONVERT NETWORK DATA           ###########################################################################
+###########################################################        CONVERT NETWORK DATA           ###########################################################################
 
 aggregated_pipe_data,aggregated_node_data,aggregated_consumer_data = networkx_to_pandapipes(G)
+#aggregated_consumer_data['delta_t'] = aggregated_consumer_data['Q_Watt'] / (aggregated_consumer_data['mdot'] * 4186)
 aggregated_pipe_data.to_csv(os.path.join(save_directory, 'aggregated_pipe_data.csv'), index=False)
 aggregated_node_data.to_csv(os.path.join(save_directory, 'aggregated_node_data.csv'), index=False)
 aggregated_consumer_data.to_csv(os.path.join(save_directory, 'aggregated_consumer_data.csv'), index=False)   
+consumer_mapping.to_csv(os.path.join(save_directory, 'consumer_mapping.csv'), index=False)
 

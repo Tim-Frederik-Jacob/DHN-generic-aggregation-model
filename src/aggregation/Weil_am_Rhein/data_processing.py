@@ -10,12 +10,14 @@ import os
 import json
 import math
 
-json_directory = r'h:\code\ma_jacob_tim\data'
-json_file_path = os.path.join(json_directory, 'directories.json')
-with open(json_file_path, 'r') as json_file:
+
+current_dir = os.path.dirname(os.path.abspath(__file__))
+repo_dir = os.path.join(current_dir, "../..")
+
+with open(os.path.join(current_dir, "../../..", "data/directories.json"), 'r') as json_file:
     directories = json.load(json_file)
 
-
+load_directory = directories['preprocessed_simulation_data_single_timestep']
 def pandapipes_to_networkx(load_directory):
     
     #########################################################    node data    ########################################################################
@@ -113,7 +115,7 @@ def networkx_to_pandapipes(G):
                 'from_junction': u,
                 'to_junction': v,
                 'type': attributes.get('type', None),  
-                'length_km': attributes.get('length_m', None)*1000,
+                'length_km': attributes.get('length_m', None)/1000,
                 'diameter_m': attributes.get('diameter_m', None),
                 'loss_coefficient': attributes.get('loss_coefficient', None),
                 'alpha_w_per_m2k': attributes.get('alpha_w_per_m2k', None),
