@@ -1,11 +1,5 @@
 ##### Author Tim Jacob #####
 
-
-#*
-#* 
-#* 
-#* 
-
 import networkx as nx
 import sys
 import matplotlib.pyplot as plt
@@ -45,7 +39,6 @@ def plot_graph(G):
         G (nx.Graph()): directed Graph
         
     """
-    
     node_colors = []
     node_sizes = []
     edge_colors = []
@@ -207,16 +200,13 @@ def serial_agg_mini_network(G,C1_supply,C2_supply,C3_supply):
     C1_return=None
     C2_return=None
     C3_return=None
-    for neighbor in G.successors(C1_supply):
-            
+    for neighbor in G.successors(C1_supply):    
         if G[C1_supply][neighbor]['type'] == 'consumer':
-            C1_return= neighbor
-    for neighbor in G.successors(C2_supply):
-             
+             C1_return= neighbor
+    for neighbor in G.successors(C2_supply):   
         if G[C2_supply][neighbor]['type'] == 'consumer':
             C2_return= neighbor
     for neighbor in G.successors(C3_supply):
-    
         if G[C3_supply][neighbor]['type'] == 'consumer':
             C3_return= neighbor
     
@@ -364,8 +354,7 @@ fixed_node_ids.extend(bidirectional_line_nodes)
 count_con = 0 
 
 
-    
-total_sum = G.number_of_edges() + G.number_of_nodes()
+
       
 ###########################################################################################################################################
 ##############################################                                     ########################################################
@@ -373,8 +362,19 @@ total_sum = G.number_of_edges() + G.number_of_nodes()
 ##############################################                                     ########################################################
 ###########################################################################################################################################
 
-###  flags for priority order
+# percentage_input = input("Please enter final aggregation Depth in % (e.g., 70 for 70%): ")
 
+# # Convert the input to a float
+# try:
+#     percentage = float(percentage_input) / 100  # Convert to a decimal
+# except ValueError:
+#     print("Invalid input. Please enter a numeric value.")
+#     percentage = 0.5  # Default
+    
+# consumer_edges = [edge for edge in G.edges(data=True) if edge[2].get('type') == 'consumer']
+# number_of_consumer_edges = len(consumer_edges)
+
+###  flags for priority order
 prio_0 = False
 prio_1 = False
 prio_2 = False
@@ -384,16 +384,17 @@ prio_4 = True
 while True:
 
 ###########################                  CREATE SUBGRAPH WITH ONLY SUPPLY NODES             ###################################
+   
 
-
-    aggregation_sum = G.number_of_edges() + G.number_of_nodes()
-    
-    # if (1 - aggregation_sum / total_sum) >= percentage:
-    #     print(f'there are {aggregation_sum} components left in the system')
-    #     break  # Exit the loop if the condition is met
+    # consumer_edges = [edge for edge in G.edges(data=True) if edge[2].get('type') == 'consumer']
+    # agg_number_of_consumer_edges = len(consumer_edges)
+    # if (1 - agg_number_of_consumer_edges / number_of_consumer_edges) >= percentage:
+    #        print(f'there are {agg_number_of_consumer_edges} consumer left in the system')
+    #        break  
     
     
     supply_nodes = [node for node, data in G.nodes(data=True) if data['type'] == 'supply']
+
     H = G.subgraph(supply_nodes)
 
     branch_paths, branch_leave_paths, branch_nodes, leave_nodes = find_branch_and_leave_paths(H)
@@ -579,12 +580,9 @@ while True:
         break    
     
     
-    
-
-   
-plot_graph(H)
 
 
+plot_graph(G)
 
 ###########################################################        CONVERT NETWORK DATA           ###########################################################################
 

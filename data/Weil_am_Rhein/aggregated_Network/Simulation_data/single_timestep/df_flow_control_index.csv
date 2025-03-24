@@ -1,17 +1,17 @@
-name,from_junction,to_junction,controlled_mdot_kg_per_s,diameter_m,control_active,in_service,type
-Otto-Boll-Strasse_11,8,600,0.4714960187391117,0.025,True,True,fc
-Realschule_Egerstrasse_3,13,602,2.2924,0.025,True,True,fc
-Egerstrasse_1,14,603,1.2237,0.025,True,True,fc
-Otto-Boll-Strasse_4,38,604,0.131248997174119,0.025,True,True,fc
-Breslauer-Strasse_26,84,605,0.0843880309325951,0.025,True,True,fc
-Müllheimer-Strasse_4,145,606,2.4796293597486336,0.025,True,True,fc
-"intermediate 321,409",321,607,3.158317509011847,0.025,True,True,fc
-Stettiner-Strasse_12,327,608,3.942982490988153,0.025,True,True,fc
-Otto-Boll-Strasse_12,333,609,0.5245503200450365,0.025,True,True,fc
-"intermediate 336,412",336,610,6.234943315446991,0.025,True,True,fc
-"intermediate 340,431",340,611,1.4633536866006762,0.025,True,True,fc
-"intermediate 353,441",353,612,0.7783366100969851,0.025,True,True,fc
-"intermediate 354,443",354,613,0.3385536612158482,0.025,True,True,fc
-Gemeinschaftschule,499,493,7.0728,0.025,True,True,fc
-Real Schule,500,495,4.7152,0.025,True,True,fc
-Oil Boiler,501,320,6.468,0.025,True,True,fc
+name,from_junction,to_junction,controlled_mdot_kg_per_s,control_active,in_service,type,diameter_m
+Otto-Boll-Strasse_11,8,600,0.4697898789918682,True,True,fc,
+Realschule_Egerstrasse_3,13,602,2.362,True,True,fc,
+Egerstrasse_1,14,603,1.1796,True,True,fc,
+Otto-Boll-Strasse_4,38,604,0.0589859115871398,True,True,fc,
+Breslauer-Strasse_26,84,605,0.0941491390303759,True,True,fc,
+Messeplatz_Bognor-Regis_Breslauer_Strasse,104,606,3.3263157687193825,True,True,fc,
+"intermediate 321,409",321,607,3.1271188626206645,True,True,fc,
+Stettiner-Strasse_12,327,608,3.810181137379308,True,True,fc,
+Otto-Boll-Strasse_12,333,609,0.5038665169366223,True,True,fc,
+"intermediate 336,412",336,610,2.2068852606099347,True,True,fc,
+"intermediate 340,431",340,611,1.4026564049514667,True,True,fc,
+"intermediate 353,441",353,612,0.5966075151014547,True,True,fc,
+"intermediate 354,443",354,613,0.2749436040710549,True,True,fc,
+Gemeinschaftschule,499,493,7.0728,True,True,fc,0.025
+Real Schule,500,495,4.7152,True,True,fc,0.025
+Oil Boiler,501,320,6.468,True,True,fc,0.025

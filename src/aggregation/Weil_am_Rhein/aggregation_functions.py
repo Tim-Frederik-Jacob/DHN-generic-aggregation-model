@@ -99,49 +99,36 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
     mdot_new_supply= (Volume(G[C1_supply][C2_supply]['diameter_m'],G[C1_supply][C2_supply]['length_m'])+ Volume(G[C2_supply][C3_supply]['diameter_m'],G[C2_supply][C3_supply]['length_m']))/((Volume(G[C1_supply][C2_supply]['diameter_m'] ,G[C1_supply][C2_supply]['length_m'])/G[C1_supply][C2_supply]['mdot'])+(Volume(G[C2_supply][C3_supply]['diameter_m'] ,G[C2_supply][C3_supply]['length_m'])/G[C2_supply][C3_supply]['mdot']))
     mdot_new_return = mdot_new_supply
 
-    #New C1_Edge
+   
     mdot_new_C1 = G[C1_supply][C1_return]['mdot'] + G[C1_supply][C2_supply]['mdot'] - mdot_new_supply
-
-    #New C3_edge
-    mdot_new_C3 = G[C3_supply][C3_return]['mdot'] - G[C3_return][C2_return]['mdot'] + mdot_new_return
+    mdot_new_C3 = G[C3_supply][C3_return]['mdot']  + mdot_new_return -  G[C3_return][C2_return]['mdot']
 
 
 ##############################           NEW CONSUMER RERTURN_TEMP AND NEW DEMANDS            ###################################
 
     ### get all incmoing massflows and returntemperatures at C3_return###
-    # Sum over 'massflow' and 'returntemp'
-    sum_mdot_C3_return = 'mdot'
-    sum_returntemp_C3_return = 'return_temp'
-
-    # Initialize the sum variables
+  
     total_sum_mdot_C3_return = 0
     total_sum_return = 0   ##### this sums over massflows and returntemperature because it is used as a sumproduct below
 
-    # Iterate over all incoming edges of the specified node
     for predecessor in G.predecessors(C3_return):
-        # Access the edge data
-        aggregated_pipe_data = G[predecessor][C3_return]
-        
-        # Sum the specified 'massflow' parameter
-        if sum_mdot_C3_return in aggregated_pipe_data:
-            total_sum_mdot_C3_return += aggregated_pipe_data[sum_mdot_C3_return]
-        
-    ### sum over product of incoming massflows and return_temperatures
+        # Check if the predecessor is not C3_supply
+        if predecessor != C3_supply:
+            total_sum_mdot_C3_return += G[predecessor][C3_return]['mdot']
+    
+
     total_sum_return = 0
     for predecessor in G.predecessors(C3_return):
-        # Access the edge data
-        aggregated_pipe_data = G[predecessor][C3_return]
-        # Check if both parameters exist in the edge data
-        if sum_mdot_C3_return in aggregated_pipe_data and sum_returntemp_C3_return in aggregated_pipe_data:
-            total_sum_return += aggregated_pipe_data[sum_mdot_C3_return] * aggregated_pipe_data[sum_returntemp_C3_return]
-
+        if predecessor != C3_supply:
+            total_sum_return += G[predecessor][C3_return]['mdot'] * G[predecessor][C3_return]['return_temp']
+    
 
 
     #New return temperature for C3
     T_C3_return_new= G.nodes[C3_return]['T_k']+(G.nodes[C3_return]['T_k'] * total_sum_mdot_C3_return - total_sum_return)/(mdot_new_C3)
 
     #new aggregated Demand for C3
-    Demand_C3_new= mdot_new_C3*4186*(G.nodes[C3_supply]['T_k']-T_C3_return_new)
+    Demand_C3_new= mdot_new_C3*c_p*(G.nodes[C3_supply]['T_k']-T_C3_return_new)
 
     #new aggregated Demand for C1
     Demand_C1_new= G[C1_supply][C1_return]['Demand']+G[C2_supply][C2_return]['Demand']+G[C3_supply][C3_return]['Demand']-Demand_C3_new   
@@ -152,9 +139,6 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
 
 ################################             NEW HEAT TRANSMISSION COEFFICIENT              ####################################
 
-### because of the altered outlet_temp and massflows of the remaining consumers the outlet_temp in the remaining supply and return pipes needs to be regarded.
-### by regarding the constraint, that the temperature and pressure at the node shouldnt change , the outlet temperature needs to change . that means we need to look at all incmoing massflows to our NOdes C1_supply and C1_return 
-
     T_return_returnpipe = (G[C2_return][C1_return]['return_temp']*G[C2_return][C1_return]['mdot'] + G[C1_supply][C1_return]['return_temp']*G[C1_supply][C1_return]['mdot'] - T_C1_return_new *mdot_new_C1)/(mdot_new_return)
 
     # heat transmission coeff:
@@ -162,30 +146,14 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
 
     #to get the returntemp for the supply pipe we need to regard all other massflows that flow into C3_supply 
     ### get all incmoing massflows and returntemperatures at C3_supply##
-    sum_mdot_C3_supply = 'mdot'
-    sum_returntemp_C3_supply = 'return_temp'
-    # Initialize the sum variables
     total_sum_mdot_C3_supply = 0
-    total_sum_returntemp_C3_supply = 0
-    # Iterate over all incoming edges of the specified node
-
     for predecessor in G.predecessors(C3_supply):
-        # Access the edge data_new_return
-        aggregated_pipe_data = G[predecessor][C3_supply]
-        
-        # Sum the specified 'massflow' parameter
-        if sum_mdot_C3_supply in aggregated_pipe_data:
-            total_sum_mdot_C3_supply += aggregated_pipe_data[sum_mdot_C3_supply]
+        total_sum_mdot_C3_supply += G[predecessor][C3_supply]['mdot']
             
 
     total_sum_supply = 0
     for predecessor in G.predecessors(C3_supply):
-        # Access the edge data
-        aggregated_pipe_data = G[predecessor][C3_supply]
-        
-        # Check if both parameters exist in the edge data
-        if sum_mdot_C3_return in aggregated_pipe_data and sum_returntemp_C3_supply in aggregated_pipe_data:
-            total_sum_supply += aggregated_pipe_data[sum_mdot_C3_supply] * aggregated_pipe_data[sum_returntemp_C3_supply]
+        total_sum_supply +=  G[predecessor][C3_supply]['mdot'] *  G[predecessor][C3_supply]['return_temp']
 
 
     T_return_supplypipe = G.nodes[C3_supply]['T_k']+(G.nodes[C3_supply]['T_k']*total_sum_mdot_C3_supply - total_sum_supply)/(mdot_new_supply)
@@ -268,6 +236,7 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
         'name' : G[C3_supply][C3_return]['name'],
         'aggregation_status': f"{G[C3_supply][C3_return]['aggregation_status']}+{a_right}*({G[C2_supply][C2_return]['aggregation_status']})"
     }
+    #print(f'aggr.node : {C2_supply}, demand aggregated : {G[C2_supply][C2_return]["Demand"]} C1 Demand: {Demand_C1_new}, C3 Demand: {Demand_C3_new} , a_left : {a_left}, a right: {a_right}')
     
     #Consumer_mapping.loc[count_con] = [G[C2_supply][C2_return]['type'], G[C1_supply][C1_return]['type'], G[C3_supply][C3_return]['type'], a_left ,a_right ]   
           ### remove aggregated edges 
@@ -285,7 +254,7 @@ def serial_aggregation(G,C1_supply, C1_return, C2_supply, C2_return, C3_supply, 
     G.remove_node(C2_supply)
     G.remove_node(C2_return)
     
-    return 
+    return
 
 
 

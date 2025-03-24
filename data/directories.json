@@ -1,7 +1,8 @@
 {
     "Original_simulation_results": "data\\Weil_am_Rhein\\Simulation_Sadman\\Simulation_data",
     "Original_simulation_network_data": "data\\Weil_am_Rhein\\Simulation_Sadman\\Network_data",
-    "measurement_data": "data\\Weil_am_Rhein\\measurement_data",
+    "measurement_data": "data\\Weil_am_Rhein\\measurement_data\\unprepared_data",
+    "prepared_measurement_data": "data\\Weil_am_Rhein\\measurement_data\\prepared_data",
     "preprocessed_Network_data": "data\\Weil_am_Rhein\\preprocessed_network\\Network_data",
     "preprocessed_simulation_data_full_day": "data\\Weil_am_Rhein\\preprocessed_network\\Simulation_data",
     "preprocessed_simulation_data_single_timestep": "data\\Weil_am_Rhein\\preprocessed_network\\Simulation_data\\single_timestep",

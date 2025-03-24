@@ -13,10 +13,11 @@ import os
 import time
 import matplotlib.pyplot as plt
 import sys
+import warnings
 from tqdm import tqdm
 import yaml
 
-
+warnings.filterwarnings("ignore", category=FutureWarning)
 current_dir = os.path.dirname(os.path.abspath(__file__))
 repo_dir = os.path.join(current_dir, "../..")
 
@@ -40,8 +41,8 @@ consumer_data = pd.read_csv(consumer_file_path)
 
 ### measured data 
 
-supply_temp_prod_file_path = os.path.join(directories['measurement_data'], 'producer_supply_temperature_dec13.csv')
-mdot_prod_file_path = os.path.join(directories['measurement_data'], 'producer_supply_flowrate_dec13.csv')
+supply_temp_prod_file_path = os.path.join(directories['prepared_measurement_data'], 'producer_supply_temperature_dec13.csv')
+mdot_prod_file_path = os.path.join(directories['prepared_measurement_data'], 'producer_supply_flowrate_dec13.csv')
 
 supply_temp_prod = pd.read_csv(supply_temp_prod_file_path)
 mdot_prod = pd.read_csv(mdot_prod_file_path).replace(0, 0.0001).round(4) #replaced 0 flowrate instances with 0.0001 to avoid simulation error
@@ -93,7 +94,7 @@ def build_pp_net(pipes, junctions,consumer,time_step,supply_pressure, pressure_l
             in pipes_data[[ 'from_junction','to_junction', 'type','length_km','diameter_m','loss_coefficient','alpha_w_per_m2k','note']].apply(tuple, axis=1):
         
         
-        pp.create_pipe_from_parameters(net, from_junction = from_junct, to_junction= to_junct, length_km= length_km, diameter_m=diameter_m,
+        pp.create_pipe_from_parameters(net, from_junction = from_junct, to_junction= to_junct, length_km= length_km,diameter_m=diameter_m,
                                         k_mm=0.01,loss_coefficient=loss_coefficient, sections=1, alpha_w_per_m2k=heat_transfer_coef, text_k=t_amb, 
                                         name=note, type=type)
     
@@ -141,7 +142,7 @@ def build_pp_net(pipes, junctions,consumer,time_step,supply_pressure, pressure_l
            continue
         else:
             pp.create_flow_control(net, from_junction=from_junct,
-                                    to_junction=to_junct, controlled_mdot_kg_per_s=mdot,diameter_m=25e-3, 
+                                    to_junction=to_junct, controlled_mdot_kg_per_s=mdot,
                                     control_active= True, in_service=True, name=address) # creating consumer flow control
 
         
@@ -150,7 +151,7 @@ def build_pp_net(pipes, junctions,consumer,time_step,supply_pressure, pressure_l
            continue
         else: 
             pp.create_heat_exchanger(net, from_junction=from_junct,
-                                    to_junction=to_junct, diameter_m=25e-3,
+                                    to_junction=to_junct,
                                     qext_w= Q_Watt, loss_coefficient=0, name=address) # consumer hex creation
 
  
@@ -203,13 +204,11 @@ def run_simulation(time_step):
         pp.pipeflow(net, iter=50, mode='all')
         print("Pipeflow simulation completed.")
         
-        # Calculate the differential pressure
-        last_successful_diff_prsr = net.res_junction.loc[145]['p_bar'] - net.res_junction.loc[302]['p_bar']
      
         # Generate results for the current time step
         result_sim(time_step)
         
-        return last_successful_diff_prsr
+        return
     except Exception as e:
         print(f"Error in run_simulation: {e}")
         raise  # Ensure the exception is raised to be caught in the main loop
@@ -235,26 +234,26 @@ def result_sim(time_step):
         'df_pipe_massflow_from': ('res_pipe', 'mdot_from_kg_per_s', os.path.join(save_directory, 'df_pipe_massflow_from.csv')),
         'df_pipe_massflow_to': ('res_pipe', 'mdot_to_kg_per_s', os.path.join(save_directory, 'df_pipe_massflow_to.csv')),
         'df_pipe_temp_from': ('res_pipe', 't_from_k', os.path.join(save_directory, 'df_pipe_temp_from.csv')),
-        'df_pipe_temp_to': ('res_pipe', 't_to_k', os.path.join(save_directory, 'df_pipe_temp_to.csv')),
+        'df_pipe_temp_to': ('res_pipe', 't_outlet_k', os.path.join(save_directory, 'df_pipe_temp_to.csv')),
         'df_pipe_prsr_from': ('res_pipe', 'p_from_bar', os.path.join(save_directory, 'df_pipe_prsr_from.csv')),
         'df_pipe_prsr_to': ('res_pipe', 'p_to_bar', os.path.join(save_directory, 'df_pipe_prsr_to.csv')),
         'df_hex_mdot_from': ('res_heat_exchanger', 'mdot_from_kg_per_s', os.path.join(save_directory, 'df_hex_mdot_from.csv')),
         'df_hex_mdot_to': ('res_heat_exchanger', 'mdot_to_kg_per_s', os.path.join(save_directory, 'df_hex_mdot_to.csv')),
-        'df_hex_power': ('res_heat_exchanger', 'qext_w', os.path.join(save_directory, 'df_hex_power.csv')),
+        'df_hex_power': ('heat_exchanger', 'qext_w', os.path.join(save_directory, 'df_hex_power.csv')),
         'df_hex_temp_from': ('res_heat_exchanger', 't_from_k', os.path.join(save_directory, 'df_hex_temp_from.csv')),
-        'df_hex_temp_to': ('res_heat_exchanger', 't_to_k', os.path.join(save_directory, 'df_hex_temp_to.csv')),
+        'df_hex_temp_to': ('res_heat_exchanger', 't_outlet_k', os.path.join(save_directory, 'df_hex_temp_to.csv')),
         'df_flwctrl_mdot_from': ('res_flow_control', 'mdot_from_kg_per_s', os.path.join(save_directory, 'df_flwctrl_mdot_from.csv')),
         'df_flwctrl_mdot_to': ('res_flow_control', 'mdot_to_kg_per_s', os.path.join(save_directory, 'df_flwctrl_mdot_to.csv')),
         'df_flwctrl_prsr_from': ('res_flow_control', 'p_from_bar', os.path.join(save_directory, 'df_flwctrl_prsr_from.csv')),
         'df_flwctrl_prsr_to': ('res_flow_control', 'p_to_bar', os.path.join(save_directory, 'df_flwctrl_prsr_to.csv')),
-        'df_pump_massflow': ('res_circ_pump_pressure', 'mdot_flow_kg_per_s', os.path.join(save_directory, 'df_pump_massflow.csv')),
-
+        'df_pump_massflow': ('res_circ_pump_pressure', 'mdot_from_kg_per_s', os.path.join(save_directory, 'df_pump_massflow.csv')),
     }
 
     # Transposing the results for easier location access
     res_junction = net.res_junction.T
     res_pipe = net.res_pipe.T
     res_hex = net.res_heat_exchanger.T
+    hex = net.heat_exchanger.T
     res_flwctrl = net.res_flow_control.T
     res_pump = net.res_circ_pump_pressure.T
     
@@ -263,6 +262,7 @@ def result_sim(time_step):
         'res_junction': res_junction,
         'res_pipe': res_pipe,
         'res_heat_exchanger': res_hex,
+        'heat_exchanger' : hex,
         'res_flow_control': res_flwctrl,
         'res_circ_pump_pressure': res_pump
     }
@@ -332,12 +332,11 @@ attempt_count = 0  # Counter for the number of attempts to run the simulation
 max_attempts = 1  # Maximum number of attempts to run the simulation
 sup_prsr = pressure_data.iloc[time_step, 1] 
 prsr_lift = pressure_data.iloc[time_step, 1] - pressure_data.iloc[time_step, 0] 
-final_successful_valve_pos = None  # Variable to store the final successful valve position
-last_successful_diff_prsr = None  # Variable to store the last successful differential pressure
+
 
 # Build the network for the current time step
 build_pp_net(pipes_data, junction_data,consumer_data, time_step, sup_prsr, prsr_lift)
-last_successful_diff_prsr = run_simulation(time_step)
+run_simulation(time_step)
 
 #######################################################################################################################################################
 ###############################################           Data postprocessing         #################################################################
@@ -371,9 +370,9 @@ df_flow_control_index = net.flow_control
 df_flow_control_index.to_csv(f'{save_directory}\\df_flow_control_index.csv', index=False)
 
 
-plot.simple_plot(net, plot_sinks=True, plot_sources=True,
-                     sink_size=0, source_size=0, valve_size=0, pump_size= 0.03, pump_color='green', flow_control_size=0.03,flow_control_color='red',
-                     heat_exchanger_color='black', heat_exchanger_size=0.03,
-                     junction_size=0.01)
+# plot.simple_plot(net, plot_sinks=True, plot_sources=True,
+#                      sink_size=0, source_size=0, valve_size=0, pump_size= 0.03, pump_color='green', flow_control_size=0.03,flow_control_color='red',
+#                      heat_exchanger_color='black', heat_exchanger_size=0.03,
+#                      junction_size=0.01)
 
 

@@ -10,9 +10,8 @@ os.makedirs(json_directory, exist_ok=True)
 directories = {
     "Original_simulation_results": r'data\Weil_am_Rhein\Simulation_Sadman\Simulation_data',
     "Original_simulation_network_data": r'data\Weil_am_Rhein\Simulation_Sadman\Network_data',
-    "measurement_data": r'data\Weil_am_Rhein\measurement_data',
-    
-    
+    "measurement_data": r'data\Weil_am_Rhein\measurement_data\unprepared_data',
+    "prepared_measurement_data": r'data\Weil_am_Rhein\measurement_data\prepared_data',
     "preprocessed_Network_data": r'data\Weil_am_Rhein\preprocessed_network\Network_data',
     "preprocessed_simulation_data_full_day": r'data\Weil_am_Rhein\preprocessed_network\Simulation_data',
     "preprocessed_simulation_data_single_timestep": r'data\Weil_am_Rhein\preprocessed_network\Simulation_data\single_timestep',

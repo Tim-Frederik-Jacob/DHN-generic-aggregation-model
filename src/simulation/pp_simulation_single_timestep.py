@@ -106,7 +106,7 @@ def build_pp_net(pipes, junctions, customer_power, time_step ,supply_pressure, p
         
         
         pp.create_pipe_from_parameters(net, from_junction = from_junct, to_junction= to_junct, length_km= length_km, diameter_m=diameter_m,
-                                        k_mm=0.01,loss_coefficient=loss_coefficient, sections=1, alpha_w_per_m2k=heat_transfer_coef, text_k=t_amb, 
+                                        k_mm=0.01,loss_coefficient=loss_coefficient, sections=1, alpha_w_per_m2k=0, text_k=t_amb, 
                                         name=note, type=type)
     
 #######################################################################################################################################################
@@ -117,7 +117,6 @@ def build_pp_net(pipes, junctions, customer_power, time_step ,supply_pressure, p
 
     positions = junction_data.set_index('geo_ID')[['x', 'y']].to_dict(orient='index')
 
-    # Function to calculate the mean positions
     def calculate_intermediate_position(row):
         """ calculates intermediate position of start and end node of a consumer. 
         intermediate junction is the end of flow_control and beginning of heat_exchanger
@@ -155,7 +154,7 @@ def build_pp_net(pipes, junctions, customer_power, time_step ,supply_pressure, p
             mdot = mdot_cons[address].iloc[time_step]
         else:
             mdot = 0.0001
-        pp.create_flow_control(net, from_junction=from_junct,
+        pp.create_flow_control(net, from_junction=from_junct,diameter_m=25e-3,
                                 to_junction=to_junct, controlled_mdot_kg_per_s=mdot,#diameter_m=25e-3, 
                                 control_active= True, in_service=True, name=address) # creating consumer flow control
 
@@ -167,7 +166,7 @@ def build_pp_net(pipes, junctions, customer_power, time_step ,supply_pressure, p
         else:
             demand = 0   
         pp.create_heat_exchanger(net, from_junction=from_junct,
-                                to_junction=to_junct, #diameter_m=25e-3,
+                                to_junction=to_junct, diameter_m=25e-3,
                                 qext_w=demand, loss_coefficient=0, name=address) # consumer hex creation
 
  

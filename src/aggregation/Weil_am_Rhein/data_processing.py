@@ -19,11 +19,11 @@ with open(os.path.join(current_dir, "../../..", "data/directories.json"), 'r') a
 
 load_directory = directories['preprocessed_simulation_data_single_timestep']
 def pandapipes_to_networkx(load_directory):
-    
+       #TODO ADD DOCSTRINGS
     #########################################################    node data    ########################################################################
     nodes_index_data = pd.read_csv(os.path.join(load_directory, 'df_junc_index.csv'))
-    nodes_temp_data = pd.read_csv(os.path.join(load_directory, 'updated_df_junc_temp.csv'), skiprows=1).T
-    nodes_prsr_data = pd.read_csv(os.path.join(load_directory, 'updated_df_junc_prsr.csv'), skiprows=1).T
+    nodes_temp_data = pd.read_csv(os.path.join(load_directory, 'updated_junc_temp.csv'), skiprows=1).T
+    nodes_prsr_data = pd.read_csv(os.path.join(load_directory, 'updated_junc_prsr.csv'), skiprows=1).T
     nodes_temp_data.columns = ['T_K'] 
     nodes_prsr_data.columns = ['p_bar']  
     nodes_geodata = pd.read_csv(os.path.join(load_directory, 'df_junc_geodata.csv'))
@@ -102,7 +102,7 @@ def pandapipes_to_networkx(load_directory):
 
 
 def networkx_to_pandapipes(G):
-    
+    #TODO ADD DOCSTRINGS
         ## edges 
 
     aggregated_edge_data = []

@@ -13,8 +13,10 @@ import os
 import time
 import matplotlib.pyplot as plt
 import sys
+import warnings
 from tqdm import tqdm
 
+warnings.filterwarnings("ignore", category=FutureWarning)
 
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -37,17 +39,17 @@ consumer_data = pd.read_csv(consumer_file_path)
 
 ### measured data 
 
-supply_temp_prod_file_path = os.path.join(directories['measurement_data'], 'producer_supply_temperature_dec13.csv')
-mdot_prod_file_path = os.path.join(directories['measurement_data'], 'producer_supply_flowrate_dec13.csv')
-mdot_cons_file_path = os.path.join(directories['measurement_data'], 'consumer_flowrate_proportional_split_extended.csv')
-df_customer_power_file_path = os.path.join(directories['measurement_data'], 'consumer_demand_proportional_split_extended.csv')
-consumer_supply_temp_file_path = os.path.join(directories['measurement_data'], 'consumer_sup_temp_extended.csv')
+supply_temp_prod_file_path = os.path.join(directories['prepared_measurement_data'], 'producer_supply_temperature_dec13.csv')
+mdot_prod_file_path = os.path.join(directories['prepared_measurement_data'], 'producer_supply_flowrate_dec13.csv')
+mdot_cons_file_path = os.path.join(directories['prepared_measurement_data'], 'mdot_prepared.csv')
+df_customer_power_file_path = os.path.join(directories['prepared_measurement_data'], 'demand_prepared.csv')
+
 
 supply_temp_prod = pd.read_csv(supply_temp_prod_file_path)
 mdot_prod = pd.read_csv(mdot_prod_file_path).replace(0, 0.0001).round(4) #replaced 0 flowrate instances with 0.0001 to avoid simulation error
 mdot_cons = (pd.read_csv(mdot_cons_file_path).rename(columns=lambda x: x.replace('ß', 'ss')).fillna(0).replace(0, 0.0001).round(4)) #same as before
 df_customer_power = (pd.read_csv(df_customer_power_file_path).rename(columns=lambda x: x.replace('ß', 'ss')).fillna(0)) # filled empty cells with 0
-df_consumer_supply_temp = (pd.read_csv(consumer_supply_temp_file_path).rename(columns=lambda x: x.replace('ß', 'ss')).fillna(0)) # filled empty cells with 0
+
 
 total_time_steps = 1
 
@@ -67,7 +69,6 @@ def build_pp_net(pipes, junctions, customer_power, time_step ,supply_pressure, p
     :pipes: pipe data (from_junction,to_junction,type,length_km,diameter_m,loss_coefficient,alpha_w_per_m2k)
     :nodes: node data (ID,p_bar,t_k,type,x,y)
     :customer_power:
-    
     """
 
 
@@ -104,9 +105,8 @@ def build_pp_net(pipes, junctions, customer_power, time_step ,supply_pressure, p
     for from_junct, to_junct,type,length_km,diameter_m,loss_coefficient,heat_transfer_coef,note\
             in pipes_data[[ 'from_junction','to_junction', 'type','length_km','diameter_m','loss_coefficient','alpha_w_per_m2k','note']].apply(tuple, axis=1):
         
-        
         pp.create_pipe_from_parameters(net, from_junction = from_junct, to_junction= to_junct, length_km= length_km, diameter_m=diameter_m,
-                                        k_mm=0.01,loss_coefficient=loss_coefficient, sections=1, alpha_w_per_m2k=heat_transfer_coef, text_k=t_amb, 
+                                        k_mm=0.01,loss_coefficient=loss_coefficient, sections=1, alpha_w_per_m2k= heat_transfer_coef, text_k=t_amb, 
                                         name=note, type=type)
     
 #######################################################################################################################################################
@@ -155,7 +155,7 @@ def build_pp_net(pipes, junctions, customer_power, time_step ,supply_pressure, p
             mdot = mdot_cons[address].iloc[time_step]
         else:
             mdot = 0.0001
-        pp.create_flow_control(net, from_junction=from_junct,
+        pp.create_flow_control(net, from_junction=from_junct, 
                                 to_junction=to_junct, controlled_mdot_kg_per_s=mdot,
                                 control_active= True, in_service=True, name=address) # creating consumer flow control
 
@@ -166,7 +166,7 @@ def build_pp_net(pipes, junctions, customer_power, time_step ,supply_pressure, p
             demand = (df_customer_power[address].iloc[time_step])*1000
         else:
             demand = 0   
-        pp.create_heat_exchanger(net, from_junction=from_junct,
+        pp.create_heat_exchanger(net, from_junction=from_junct, 
                                 to_junction=to_junct, 
                                 qext_w=demand, loss_coefficient=0, name=address) # consumer hex creation
 
@@ -191,7 +191,7 @@ def build_pp_net(pipes, junctions, customer_power, time_step ,supply_pressure, p
         prod_pump = pp.create_circ_pump_const_mass_flow(net, return_junction = rtn_idx, flow_junction= inter_idx ,
                                                   p_flow_bar = prsr, mdot_flow_kg_per_s = mdot, t_flow_k=t_supply, type ='pt',
                                                    name=plant) # circulation pump mass creation
-        flwctrl_prod_idx = pp.create_flow_control(net, from_junction=inter_idx,
+        flwctrl_prod_idx = pp.create_flow_control(net, from_junction=inter_idx, 
                                             to_junction=sup_idx, controlled_mdot_kg_per_s=mdot,
                                              control_active= True,
                                             in_service=True, name=plant) # flow control creation
@@ -219,12 +219,11 @@ def run_simulation(time_step):
         print("Pipeflow simulation completed.")
         
         # Calculate the differential pressure
-        last_successful_diff_prsr = net.res_junction.loc[145]['p_bar'] - net.res_junction.loc[302]['p_bar']
-     
+        
         # Generate results for the current time step
         result_sim(time_step)
         
-        return last_successful_diff_prsr
+        return 
     except Exception as e:
         print(f"Error in run_simulation: {e}")
         raise  # Ensure the exception is raised to be caught in the main loop
@@ -250,26 +249,26 @@ def result_sim(time_step):
         'df_pipe_massflow_from': ('res_pipe', 'mdot_from_kg_per_s', os.path.join(save_directory, 'df_pipe_massflow_from.csv')),
         'df_pipe_massflow_to': ('res_pipe', 'mdot_to_kg_per_s', os.path.join(save_directory, 'df_pipe_massflow_to.csv')),
         'df_pipe_temp_from': ('res_pipe', 't_from_k', os.path.join(save_directory, 'df_pipe_temp_from.csv')),
-        'df_pipe_temp_to': ('res_pipe', 't_to_k', os.path.join(save_directory, 'df_pipe_temp_to.csv')),
+        'df_pipe_temp_to': ('res_pipe', 't_outlet_k', os.path.join(save_directory, 'df_pipe_temp_to.csv')),
         'df_pipe_prsr_from': ('res_pipe', 'p_from_bar', os.path.join(save_directory, 'df_pipe_prsr_from.csv')),
         'df_pipe_prsr_to': ('res_pipe', 'p_to_bar', os.path.join(save_directory, 'df_pipe_prsr_to.csv')),
         'df_hex_mdot_from': ('res_heat_exchanger', 'mdot_from_kg_per_s', os.path.join(save_directory, 'df_hex_mdot_from.csv')),
         'df_hex_mdot_to': ('res_heat_exchanger', 'mdot_to_kg_per_s', os.path.join(save_directory, 'df_hex_mdot_to.csv')),
-        'df_hex_power': ('res_heat_exchanger', 'qext_w', os.path.join(save_directory, 'df_hex_power.csv')),
+        'df_hex_power': ('heat_exchanger', 'qext_w', os.path.join(save_directory, 'df_hex_power.csv')),
         'df_hex_temp_from': ('res_heat_exchanger', 't_from_k', os.path.join(save_directory, 'df_hex_temp_from.csv')),
-        'df_hex_temp_to': ('res_heat_exchanger', 't_to_k', os.path.join(save_directory, 'df_hex_temp_to.csv')),
+        'df_hex_temp_to': ('res_heat_exchanger', 't_outlet_k', os.path.join(save_directory, 'df_hex_temp_to.csv')),
         'df_flwctrl_mdot_from': ('res_flow_control', 'mdot_from_kg_per_s', os.path.join(save_directory, 'df_flwctrl_mdot_from.csv')),
         'df_flwctrl_mdot_to': ('res_flow_control', 'mdot_to_kg_per_s', os.path.join(save_directory, 'df_flwctrl_mdot_to.csv')),
         'df_flwctrl_prsr_from': ('res_flow_control', 'p_from_bar', os.path.join(save_directory, 'df_flwctrl_prsr_from.csv')),
         'df_flwctrl_prsr_to': ('res_flow_control', 'p_to_bar', os.path.join(save_directory, 'df_flwctrl_prsr_to.csv')),
-        'df_pump_massflow': ('res_circ_pump_pressure', 'mdot_flow_kg_per_s', os.path.join(save_directory, 'df_pump_massflow.csv')),
-
+        'df_pump_massflow': ('res_circ_pump_pressure', 'mdot_from_kg_per_s', os.path.join(save_directory, 'df_pump_massflow.csv')),
     }
 
     # Transposing the results for easier location access
     res_junction = net.res_junction.T
     res_pipe = net.res_pipe.T
     res_hex = net.res_heat_exchanger.T
+    hex = net.heat_exchanger.T
     res_flwctrl = net.res_flow_control.T
     res_pump = net.res_circ_pump_pressure.T
     
@@ -278,6 +277,7 @@ def result_sim(time_step):
         'res_junction': res_junction,
         'res_pipe': res_pipe,
         'res_heat_exchanger': res_hex,
+        'heat_exchanger' : hex,
         'res_flow_control': res_flwctrl,
         'res_circ_pump_pressure': res_pump
     }
@@ -344,12 +344,11 @@ attempt_count = 0  # Counter for the number of attempts to run the simulation
 max_attempts = 1  # Maximum number of attempts to run the simulation
 sup_prsr = pressure_data.iloc[time_step, 1] 
 prsr_lift = pressure_data.iloc[time_step, 1] - pressure_data.iloc[time_step, 0] 
-final_successful_valve_pos = None  # Variable to store the final successful valve position
-last_successful_diff_prsr = None  # Variable to store the last successful differential pressure
+
 
 # Build the network for the current time step
 build_pp_net(pipes_data, junction_data, df_customer_power, time_step, sup_prsr, prsr_lift)
-last_successful_diff_prsr = run_simulation(time_step)
+run_simulation(time_step)
 
 
 #######################################################################################################################################################
@@ -372,8 +371,8 @@ df_junc_prsr = pd.DataFrame(np.vstack([junction_names, df_junc_prsr.values]),
 df_junc_prsr = df_junc_prsr.drop(index=[0])
 df_junc_temp = df_junc_temp.drop(index=0)
 
-df_junc_temp.to_csv(f'{save_directory}\\updated_df_junc_temp.csv', index=False)
-df_junc_prsr.to_csv(f'{save_directory}\\updated_df_junc_prsr.csv', index=False)
+df_junc_temp.to_csv(f'{save_directory}\\updated_junc_temp.csv', index=False)
+df_junc_prsr.to_csv(f'{save_directory}\\updated_junc_prsr.csv', index=False)
 
 df_junction_geodata = net.junction_geodata
 df_junction_geodata.to_csv(f'{save_directory}\\df_junc_geodata.csv', index=False)

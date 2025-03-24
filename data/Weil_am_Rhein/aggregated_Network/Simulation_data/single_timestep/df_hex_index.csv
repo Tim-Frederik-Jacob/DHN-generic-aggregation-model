@@ -1,14 +1,14 @@
 name,from_junction,to_junction,diameter_m,qext_w,loss_coefficient,in_service,type
-Otto-Boll-Strasse_11,600,166,0.025,144405.44801901962,0.0,True,heat_exchanger
-Realschule_Egerstrasse_3,602,169,0.025,195765.148,0.0,True,heat_exchanger
-Egerstrasse_1,603,171,0.025,204923.7514,0.0,True,heat_exchanger
-Otto-Boll-Strasse_4,604,194,0.025,17736.35096947555,0.0,True,heat_exchanger
-Breslauer-Strasse_26,605,239,0.025,12921.91748708058,0.0,True,heat_exchanger
-Müllheimer-Strasse_4,606,302,0.025,531500.9275403775,0.0,True,heat_exchanger
-"intermediate 321,409",607,409,0.025,420747.9053633628,0.0,True,heat_exchanger
-Stettiner-Strasse_12,608,416,0.025,640963.1953166374,0.0,True,heat_exchanger
-Otto-Boll-Strasse_12,609,422,0.025,109918.46304927953,0.0,True,heat_exchanger
-"intermediate 336,412",610,412,0.025,638964.4410288057,0.0,True,heat_exchanger
-"intermediate 340,431",611,431,0.025,243382.6332491266,0.0,True,heat_exchanger
-"intermediate 353,441",612,441,0.025,119229.95183313415,0.0,True,heat_exchanger
-"intermediate 354,443",613,443,0.025,68947.16478370088,0.0,True,heat_exchanger
+Otto-Boll-Strasse_11,600,166,,121273.48097411467,0.0,True,heat_exchanger
+Realschule_Egerstrasse_3,602,169,,195765.148,0.0,True,heat_exchanger
+Egerstrasse_1,603,171,,204923.7514,0.0,True,heat_exchanger
+Otto-Boll-Strasse_4,604,194,,12461.812307117629,0.0,True,heat_exchanger
+Breslauer-Strasse_26,605,239,,19452.30268971425,0.0,True,heat_exchanger
+Messeplatz_Bognor-Regis_Breslauer_Strasse,606,262,,708573.2666999652,0.0,True,heat_exchanger
+"intermediate 321,409",607,409,,420560.1896945358,0.0,True,heat_exchanger
+Stettiner-Strasse_12,608,416,,641150.9109854643,0.0,True,heat_exchanger
+Otto-Boll-Strasse_12,609,422,,101000.13046553655,0.0,True,heat_exchanger
+"intermediate 336,412",610,412,,592018.857018418,0.0,True,heat_exchanger
+"intermediate 340,431",611,431,,252788.16643676357,0.0,True,heat_exchanger
+"intermediate 353,441",612,441,,127654.58199002146,0.0,True,heat_exchanger
+"intermediate 354,443",613,443,,83497.46490134878,0.0,True,heat_exchanger

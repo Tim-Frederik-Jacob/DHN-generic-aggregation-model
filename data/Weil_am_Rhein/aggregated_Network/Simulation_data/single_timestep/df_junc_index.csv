@@ -5,14 +5,14 @@ J13,1.0,283.15,0.0,True,supply,consumer
 J14,1.0,283.15,0.0,True,supply,consumer
 J38,1.0,283.15,0.0,True,supply,consumer
 J84,1.0,283.15,0.0,True,supply,consumer
-J145,1.0,283.15,0.0,True,supply,consumer
+J104,1.0,283.15,0.0,True,supply,consumer
 J166,1.0,283.15,0.0,True,return,consumer
 J169,1.0,283.15,0.0,True,return,consumer
 J170,1.0,283.15,0.0,True,return,consumer
 J171,1.0,283.15,0.0,True,return,consumer
 J194,1.0,283.15,0.0,True,return,consumer
 J239,1.0,283.15,0.0,True,return,consumer
-J302,1.0,283.15,0.0,True,return,consumer
+J262,1.0,283.15,0.0,True,return,consumer
 J320,1.0,283.15,0.0,True,supply,producer intermediate
 J321,1.0,283.15,0.0,True,supply,consumer
 J327,1.0,283.15,0.0,True,supply,consumer
