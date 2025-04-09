@@ -1,5 +1,0 @@
-#Ignore all files in folder except the git ignore file
-*
-!.gitignore
-
-#This folder should contain all log files of the project. 

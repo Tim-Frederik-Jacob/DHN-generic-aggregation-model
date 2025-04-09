@@ -1,0 +1,67 @@
+name,from_junction,to_junction,diameter_m,qext_w,loss_coefficient,in_service,type
+Otto-Boll-Strasse_11_4,600,158,,1371.9197709999999,0.0,True,heat_exchanger
+Otto-Boll-Strasse_11_3,601,160,,0.0,0.0,True,heat_exchanger
+Otto-Boll-Strasse_11_2,602,162,,111.39744467554604,0.0,True,heat_exchanger
+Otto-Boll-Strasse_11,603,166,,7140.178486324453,0.0,True,heat_exchanger
+"intermediate 12,170",604,170,,0.0,0.0,True,heat_exchanger
+Realschule_Egerstrasse_3,605,169,,0.0,0.0,True,heat_exchanger
+Egerstrasse_1,606,171,,55562.798630000005,0.0,True,heat_exchanger
+"intermediate 15,173",607,173,,0.0,0.0,True,heat_exchanger
+Stettiner-Strasse_7_Keller,608,172,,272318.77129999996,0.0,True,heat_exchanger
+Oberrheingymnasium,609,175,,0.0,0.0,True,heat_exchanger
+"intermediate 19,177",610,177,,0.0,0.0,True,heat_exchanger
+Pflegeheim_Landkreis,611,176,,410309.8976,0.0,True,heat_exchanger
+Gustave-Fecht-Strasse_6,612,181,,0.0,0.0,True,heat_exchanger
+Otto-Boll-Strasse_11_9,613,183,,4899.713467,0.0,True,heat_exchanger
+Otto-Boll-Strasse_11_8,614,185,,391.977077,0.0,True,heat_exchanger
+Otto-Boll-Strasse_11_7,615,187,,1567.908309,0.0,True,heat_exchanger
+Otto-Boll-Strasse_11_6,616,189,,0.0,0.0,True,heat_exchanger
+Otto-Boll-Strasse_11_5,617,193,,783.954155,0.0,True,heat_exchanger
+"intermediate 37,195",618,195,,0.0,0.0,True,heat_exchanger
+Otto-Boll-Strasse_4,619,194,,7700.000763,0.0,True,heat_exchanger
+Otto-Boll-Strasse_2,620,197,,8500.0,0.0,True,heat_exchanger
+Gustave-Fecht-Strasse_17_3,621,199,,23714.61318,0.0,True,heat_exchanger
+Gustave-Fecht-Strasse_15,622,234,,27438.39542,0.0,True,heat_exchanger
+Otto-Boll-Strasse_17_4,623,202,,6075.6446989999995,0.0,True,heat_exchanger
+Otto-Boll-Strasse_17_3,624,204,,0.0,0.0,True,heat_exchanger
+Otto-Boll-Strasse_17_2,625,206,,17442.97994,0.0,True,heat_exchanger
+"intermediate 60,214",626,214,,0.0,0.0,True,heat_exchanger
+Hans-Carossa-Strasse_8,627,213,,71731.80515999999,0.0,True,heat_exchanger
+Gustave-Fecht-Strasse_4,628,216,,7643.553008999999,0.0,True,heat_exchanger
+Gustave-Fecht-Strasse_4_1,629,218,,2939.8280799999998,0.0,True,heat_exchanger
+Gustave-Fecht-Strasse_7_1,630,249,,5487.679083,0.0,True,heat_exchanger
+Gustave-Fecht-Strasse_9,631,222,,7839.541547,0.0,True,heat_exchanger
+Gustave-Fecht-Strasse_8_3,632,228,,2000.000238,0.0,True,heat_exchanger
+Gustave-Fecht-Strasse_8_4,633,230,,3527.7936959999997,0.0,True,heat_exchanger
+Gustave-Fecht-Strasse_8_5,634,232,,4703.724928,0.0,True,heat_exchanger
+Breslauer-Strasse_26,635,239,,4700.0002859999995,0.0,True,heat_exchanger
+Gustave-Fecht-Strasse_7,636,247,,1371.9197709999999,0.0,True,heat_exchanger
+Gustave-Fecht-Strasse_17_1,637,251,,6000.0,0.0,True,heat_exchanger
+Gustave-Fecht-Strasse_17_2,638,252,,38021.7765,0.0,True,heat_exchanger
+Messeplatz_Bognor-Regis_Breslauer_Strasse,639,262,,23289.82477,0.0,True,heat_exchanger
+Schillerstrasse_3,640,288,,36598.296070000004,0.0,True,heat_exchanger
+Sternenschanzstrasse_37,641,295,,0.0,0.0,True,heat_exchanger
+Sternenschanzstrasse_39,642,297,,1008.2175229999999,0.0,True,heat_exchanger
+Humboldtstrasse_1,643,299,,21676.676740000003,0.0,True,heat_exchanger
+Müllheimer-Strasse_13,644,301,,13711.758310000001,0.0,True,heat_exchanger
+Müllheimer-Strasse_4,645,302,,57266.75529,0.0,True,heat_exchanger
+Kantstrasse_2,646,308,,412360.96680000005,0.0,True,heat_exchanger
+"intermediate 155,313",647,313,,0.0,0.0,True,heat_exchanger
+Müllheimer-Strasse_11,648,312,,12300.253780000001,0.0,True,heat_exchanger
+Otto-Boll-Strasse_10,649,405,,28222.34957,0.0,True,heat_exchanger
+"intermediate 319,407",650,407,,0.0,0.0,True,heat_exchanger
+"intermediate 321,409",651,409,,0.0,0.0,True,heat_exchanger
+Stettiner-Strasse_12,652,416,,156308.5324,0.0,True,heat_exchanger
+Otto-Boll-Strasse_12,653,422,,11171.3467,0.0,True,heat_exchanger
+"intermediate 336,412",654,412,,20648.502146255585,0.0,True,heat_exchanger
+"intermediate 340,431",655,431,,20775.549954288643,0.0,True,heat_exchanger
+"intermediate 353,441",656,441,,74524.45309571133,0.0,True,heat_exchanger
+"intermediate 354,443",657,443,,0.0,0.0,True,heat_exchanger
+"intermediate 361,451",658,451,,105702.79137682189,0.0,True,heat_exchanger
+"intermediate 368,457",659,457,,86138.96697119351,0.0,True,heat_exchanger
+Goethestrasse_2,660,475,,11292.036250000001,0.0,True,heat_exchanger
+Goethestrasse_2_1,661,462,,9981.353474000001,0.0,True,heat_exchanger
+"intermediate 380,469",662,469,,65209.9590254651,0.0,True,heat_exchanger
+"intermediate 390,481",663,481,,0.0,0.0,True,heat_exchanger
+Goethestrasse_2_2,664,483,,13207.64955,0.0,True,heat_exchanger
+"intermediate 401,491",665,491,,13605.993529263877,0.0,True,heat_exchanger

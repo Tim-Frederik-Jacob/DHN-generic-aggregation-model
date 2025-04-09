@@ -1,8 +1,0 @@
-{
-    "Original_simulation_results": "h:\\code\\ma_jacob_tim\\data\\Weil_am_Rhein\\Simulation_Sadman",
-    "Original_simulation_network_data": "h:\\code\\ma_jacob_tim\\data\\Weil_am_Rhein\\Simulation_Sadman",
-    "preprocessed_Network_data": "h:\\code\\ma_jacob_tim\\data\\inputs\\networkx_Weil_amRhein\\agg_50_percent",
-    "preprocessed_simulation_data": "h:\\code\\ma_jacob_tim\\data\\inputs\\networkx_Weil_amRhein\\agg_50_percent",
-    "miminmal_example_network_data": "h:\\code\\ma_jacob_tim\\data\\inputs\\networkx_Weil_amRhein\\agg_50_percent",
-    "miminmal_example_simulation_results": "h:\\code\\ma_jacob_tim\\data\\inputs\\networkx_Weil_amRhein\\agg_50_percent"
-}

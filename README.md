@@ -1,67 +1,79 @@
-# ma_jacob_tim
-This repo is prepared for your MA. It should help you to get started and provides a small example how to address the database.
+# generic topoligcal simplification of decentralzied District heating networks for optimal operation  (Master Thesis by Tim Jacob) 
 
-## Getting started
+## general overview
 
-To get started first load all submodules with:
-```
-git submodule update --init --recursive
-```
-Add the db_connection.env that your supervisor provides you in the folder src/submodules/wops_django
 
-Create a new conda env with:
+1. **setup**
+
+2. **data handling**
+
+3. **main code**
+
+4. **plotting**
+
+5. **additional files and features**
+
+
+## 1 SETUP
 ```
-conda create --name myenv python=3.10.13
+python version :  python=3.10.13
 ```
-Activate the environment and install the dependencies out of the pyproject.toml file:
+install all the dependencies from the requirements.txt file
 ```
-conda activate myenv
-pip install .
+pip install -r requirements.txt
 ```
-After that you can run the script with:
+
+## 2 Data handling
+all directories are defined in the **directories.json** file in the \data folder. The whole data is stored in the \Weil_am_Rhein folder and consists of 
+1. **preprocessed network data (calibrated network data)**
+    the aggeration algorithm uses the  data from the \Simulation_data\single_timestep for  simulated calibration data as well as the network data from \network_data for network setup
+
+2. **measurement data (simulation input)**
+    the measurement_data is the input for all simulation files that can be executed in this project. The winter day is marked with the day _dec13 and the summer day is _aug4.
+
+3. **aggregated network data (Results)**
+    the aggregated network data is where all the results can be found from aggregation model. The results are stored based on the the users input. custom is a depth that is not pre-determined. \network_data contains  information about physical properties and consumer mapping . The simulation results are stored in winter or summer folder. 
+    ```
+    aggregated_Network/
+    ├── custom/
+    │   └── Network_data
+    │   └── Simulation_data
+    │        └── full_day_summer
+    │        └── full_day_winter
+    ├── full/
+    │   └── Network_data
+    │   └── Simulation_data
+    │        └── full_day_summer
+    │        └── full_day_winter
+    ├── middle/
+    │   └── Network_data
+    │   └── Simulation_data
+    │        └── full_day_summer
+    │        └── full_day_winter
+    └── low/
+        └── Network_data
+        └── Simulation_data
+            └── full_day_summer
+             └── full_day_winter 
+    ```
+## 3 main code
+
+all main scripts can be exectued in the main_file. There are some exceptions that are explained in section 5. 
+
+The main code runs the aggregation algorithm with the desired input depth. there is a preset for 'low','middle', or 'full' for the networks used in the result section of the thesis. If the user enters a alternative depth the result will be stored in the 'custom' folder. The user must enter 'custom' for simulation in that case.
+
+network plot can be turned on with plot=True
 ```
-python src/main.py
+Aggregation_model_WaR.aggregation_main(load_directory_aggregation, aggregation_depth, plot=False)
 ```
-## Code review Christian 26.03.25
-1. Fülle am besten das README mit Leben. Hier sollte erklärt sein, wie man sich in deinem Code zurecht findet und wie man ihn laufen lässt.
-2. Schmeiße alle Dateien und Ordner die du nicht mehr benutzt raus 
-    - pp_war.yaml, directories.json, config.yaml
-    - src/unit_testing, src/models, docs, 
-3. Habe in der main.py einen Code liegen der alle Teile deiner Masterarbeit durchlaufen lässt
-    -run_simulation
-    -convert to networkx
-    -aggregate model
-    -convert to pandapipes
-    -simulation
-    -validation and plotting
-4. Strukturiere deine Skripte und verlinke sie. Vorschlag:
+simulation is in validation mode per default but can be set to 'calibration' to simulate the calibrated network again
+
 ```
-    src/
-    ├── aggregation/
-    │   └── serial_branch_aggregation.py
-    │   └── aggregation_functions.py
-    ├── utils/
-    │   └── pp_to_networkx.py
-    │   └── data_preparation.py
-    ├── plotting/
-    │   └── plot_some_stuff.py
-    ├── examples/
-    │   └── minimal_examples.py
-    │   └── Weil_am_Rhein/
-    │        └── case_study.py
-    ├── archiv/ (for old stuff if you want to keep them in your repo)
-    │
-    └── simulation.py
-    │   └── def build_simulation
-    │   └── def run_simulation
-    └── validation.py
-    └── main.py
+run_simulation_script(input_depth, mode ='validation')
 ```
-5. Pflege alle module in pyproject.toml ein, die du verwendest, sodasss das enviroment leicht erstellt werden kann.
-6. Entferne alle nicht benutzten importe aus den skripten
-7. Skripte sollten immer eine if __name__ == "__main__" function haben, sodass du sie importieren kannst ohne direkt auszuführen
-8. Versuche Funktionen die du mehrmals gleich ausführst als Funktion zu beschreiben (siehe aggregation_functions.py line 306-340)
-9. relative Pfade konsistent einführen!
-10. Idee (kein muss): Die Ergebnisse nicht immer in CSVs zwischenspeichern, außer es sind wichtige Zwischenergebnisse -> Vor allem bei pandapipes_to_networkx, nimm am besten direkt das pp modell um es einzulesen. Ist auch leichter als es im Code umzusetzen.
-11. was ist in dem Ordner example_aggregtion, weil da ist ja Algorithmen drin und keine Beispiele? Oder hast du für jedes Beispiel einen neuen Algorithmus geschrieben
-12. Dein Code sieht so aus, als ob da sehr viele Dopplungen in einzelnen files sind -> Vermeide Dopplungen und mach Versioning nicht über v1.py sondern über git
+For simulation the user can choose between summer and winter and which network should be simulated
+
+
+## 4 plotting
+
+## 5 additional features and scripts

@@ -1,0 +1,18 @@
+name,from_junction,to_junction,controlled_mdot_kg_per_s,control_active,in_service,type
+Otto-Boll-Strasse_11,8,600,0.13290006750913302,True,True,fc
+"intermediate 12,170",12,601,0.0,True,True,fc
+Realschule_Egerstrasse_3,13,602,0.0001,True,True,fc
+Egerstrasse_1,14,603,0.3814,True,True,fc
+Otto-Boll-Strasse_4,38,604,0.06635386062258888,True,True,fc
+Breslauer-Strasse_26,84,605,0.08174191900955877,True,True,fc
+Messeplatz_Bognor-Regis_Breslauer_Strasse,104,606,2.7515708218521655,True,True,fc
+"intermediate 321,409",321,607,3.0088916253442832,True,True,fc
+Stettiner-Strasse_12,327,608,4.847208374655717,True,True,fc
+Otto-Boll-Strasse_12,333,609,0.32730350377064116,True,True,fc
+"intermediate 336,412",336,610,1.4503807766022307,True,True,fc
+"intermediate 340,431",340,611,0.3400762195838442,True,True,fc
+"intermediate 353,441",353,612,0.47267640232961344,True,True,fc
+"intermediate 354,443",354,613,0.22751336905646805,True,True,fc
+Gemeinschaftschule,499,493,7.6944,True,True,fc
+Real Schule,500,495,0.0001,True,True,fc
+Oil Boiler,501,320,0.0001,True,True,fc
