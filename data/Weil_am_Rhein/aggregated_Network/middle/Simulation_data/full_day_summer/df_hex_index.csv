@@ -1,0 +1,36 @@
+name,from_junction,to_junction,diameter_m,qext_w,loss_coefficient,in_service,type
+Otto-Boll-Strasse_11,600,166,,245.59250040490477,0.0,True,heat_exchanger
+"intermediate 12,170",601,170,,0.0,0.0,True,heat_exchanger
+Realschule_Egerstrasse_3,602,169,,0.0,0.0,True,heat_exchanger
+Egerstrasse_1,603,171,,8720.0,0.0,True,heat_exchanger
+"intermediate 15,173",604,173,,10937.027340361525,0.0,True,heat_exchanger
+Stettiner-Strasse_7_Keller,605,172,,29400.0,0.0,True,heat_exchanger
+Gustave-Fecht-Strasse_6,606,181,,0.0,0.0,True,heat_exchanger
+"intermediate 37,195",607,195,,0.0,0.0,True,heat_exchanger
+Otto-Boll-Strasse_4,608,194,,0.0,0.0,True,heat_exchanger
+Otto-Boll-Strasse_2,609,197,,0.0,0.0,True,heat_exchanger
+Gustave-Fecht-Strasse_17_3,610,199,,300.0,0.0,True,heat_exchanger
+Breslauer-Strasse_26,611,239,,0.0,0.0,True,heat_exchanger
+Gustave-Fecht-Strasse_17_1,612,251,,1200.0,0.0,True,heat_exchanger
+Gustave-Fecht-Strasse_17_2,613,252,,7500.0,0.0,True,heat_exchanger
+Messeplatz_Bognor-Regis_Breslauer_Strasse,614,262,,19756.12999,0.0,True,heat_exchanger
+Schillerstrasse_3,615,288,,102.363368,0.0,True,heat_exchanger
+Müllheimer-Strasse_4,616,302,,0.0,0.0,True,heat_exchanger
+Kantstrasse_2,617,308,,0.0,0.0,True,heat_exchanger
+Otto-Boll-Strasse_10,618,405,,0.0,0.0,True,heat_exchanger
+"intermediate 319,407",619,407,,0.0,0.0,True,heat_exchanger
+"intermediate 321,409",620,409,,0.0,0.0,True,heat_exchanger
+Stettiner-Strasse_12,621,416,,8962.972659638472,0.0,True,heat_exchanger
+Otto-Boll-Strasse_12,622,422,,5200.0,0.0,True,heat_exchanger
+"intermediate 336,412",623,412,,9334.059847430139,0.0,True,heat_exchanger
+"intermediate 340,431",624,431,,0.0,0.0,True,heat_exchanger
+"intermediate 353,441",625,441,,0.0,0.0,True,heat_exchanger
+"intermediate 354,443",626,443,,0.0,0.0,True,heat_exchanger
+"intermediate 361,451",627,451,,3863.0204634474626,0.0,True,heat_exchanger
+"intermediate 368,457",628,457,,7979.989771978139,0.0,True,heat_exchanger
+Goethestrasse_2,629,475,,0.0,0.0,True,heat_exchanger
+Goethestrasse_2_1,630,462,,4708.714919,0.0,True,heat_exchanger
+"intermediate 380,469",631,469,,17637.288590462966,0.0,True,heat_exchanger
+"intermediate 390,481",632,481,,0.0,0.0,True,heat_exchanger
+Goethestrasse_2_2,633,483,,0.0,0.0,True,heat_exchanger
+"intermediate 401,491",634,491,,3666.4389666812976,0.0,True,heat_exchanger

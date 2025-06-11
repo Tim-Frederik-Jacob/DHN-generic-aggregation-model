@@ -1,0 +1,39 @@
+name,from_junction,to_junction,controlled_mdot_kg_per_s,control_active,in_service,type
+Otto-Boll-Strasse_11,8,600,0.001485592100333987,True,True,fc
+"intermediate 12,170",12,601,0.0,True,True,fc
+Realschule_Egerstrasse_3,13,602,0.0001,True,True,fc
+Egerstrasse_1,14,603,0.1243,True,True,fc
+"intermediate 15,173",15,604,0.14473506957742607,True,True,fc
+Stettiner-Strasse_7_Keller,16,605,0.4637,True,True,fc
+Gustave-Fecht-Strasse_6,24,606,0.0009437899107780108,True,True,fc
+"intermediate 37,195",37,607,0.0,True,True,fc
+Otto-Boll-Strasse_4,38,608,0.0,True,True,fc
+Otto-Boll-Strasse_2,40,609,0.0,True,True,fc
+Gustave-Fecht-Strasse_17_3,42,610,0.0048,True,True,fc
+Breslauer-Strasse_26,84,611,0.0,True,True,fc
+Gustave-Fecht-Strasse_17_1,92,612,0.0132,True,True,fc
+Gustave-Fecht-Strasse_17_2,93,613,0.0703,True,True,fc
+Messeplatz_Bognor-Regis_Breslauer_Strasse,104,614,0.2102,True,True,fc
+Schillerstrasse_3,132,615,0.0056,True,True,fc
+Müllheimer-Strasse_4,145,616,0.0004479208170962924,True,True,fc
+Kantstrasse_2,152,617,0.0,True,True,fc
+Otto-Boll-Strasse_10,317,618,0.0001,True,True,fc
+"intermediate 319,407",319,619,0.0,True,True,fc
+"intermediate 321,409",321,620,0.0,True,True,fc
+Stettiner-Strasse_12,327,621,0.1186649304225739,True,True,fc
+Otto-Boll-Strasse_12,333,622,0.0554,True,True,fc
+"intermediate 336,412",336,623,0.09861630615520754,True,True,fc
+"intermediate 340,431",340,624,0.0,True,True,fc
+"intermediate 353,441",353,625,0.0022562100892219872,True,True,fc
+"intermediate 354,443",354,626,0.0006781555337551146,True,True,fc
+"intermediate 361,451",361,627,0.040055041849843605,True,True,fc
+"intermediate 368,457",368,628,0.07090794994040389,True,True,fc
+Goethestrasse_2,370,629,0.0001,True,True,fc
+Goethestrasse_2_1,372,630,0.043,True,True,fc
+"intermediate 380,469",380,631,0.26395866305250393,True,True,fc
+"intermediate 390,481",390,632,0.0,True,True,fc
+Goethestrasse_2_2,394,633,0.0001,True,True,fc
+"intermediate 401,491",401,634,0.08771411818494478,True,True,fc
+HZ_Römerstrasse,502,498,0.0001,True,True,fc
+Real Schule,500,495,0.0001,True,True,fc
+Oil Boiler,501,320,0.0001,True,True,fc

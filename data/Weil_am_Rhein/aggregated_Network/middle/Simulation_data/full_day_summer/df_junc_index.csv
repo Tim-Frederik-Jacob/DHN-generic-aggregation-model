@@ -1,0 +1,118 @@
+name,pn_bar,tfluid_k,height_m,in_service,type,note
+J8,1.0,283.15,0.0,True,supply,consumer
+J12,1.0,283.15,0.0,True,supply,consumer
+J13,1.0,283.15,0.0,True,supply,consumer
+J14,1.0,283.15,0.0,True,supply,consumer
+J15,1.0,283.15,0.0,True,supply,consumer
+J16,1.0,283.15,0.0,True,supply,consumer
+J24,1.0,283.15,0.0,True,supply,consumer
+J37,1.0,283.15,0.0,True,supply,consumer
+J38,1.0,283.15,0.0,True,supply,consumer
+J40,1.0,283.15,0.0,True,supply,consumer
+J42,1.0,283.15,0.0,True,supply,consumer
+J84,1.0,283.15,0.0,True,supply,consumer
+J92,1.0,283.15,0.0,True,supply,consumer
+J93,1.0,283.15,0.0,True,supply,consumer
+J104,1.0,283.15,0.0,True,supply,consumer
+J132,1.0,283.15,0.0,True,supply,consumer
+J145,1.0,283.15,0.0,True,supply,consumer
+J152,1.0,283.15,0.0,True,supply,consumer
+J166,1.0,283.15,0.0,True,return,consumer
+J169,1.0,283.15,0.0,True,return,consumer
+J170,1.0,283.15,0.0,True,return,consumer
+J171,1.0,283.15,0.0,True,return,consumer
+J172,1.0,283.15,0.0,True,return,consumer
+J173,1.0,283.15,0.0,True,return,consumer
+J181,1.0,283.15,0.0,True,return,consumer
+J194,1.0,283.15,0.0,True,return,consumer
+J195,1.0,283.15,0.0,True,return,consumer
+J197,1.0,283.15,0.0,True,return,consumer
+J199,1.0,283.15,0.0,True,return,consumer
+J239,1.0,283.15,0.0,True,return,consumer
+J251,1.0,283.15,0.0,True,return,consumer
+J252,1.0,283.15,0.0,True,return,consumer
+J262,1.0,283.15,0.0,True,return,consumer
+J288,1.0,283.15,0.0,True,return,consumer
+J302,1.0,283.15,0.0,True,return,consumer
+J308,1.0,283.15,0.0,True,return,consumer
+J317,1.0,283.15,0.0,True,supply,consumer
+J319,1.0,283.15,0.0,True,supply,consumer
+J320,1.0,283.15,0.0,True,supply,producer intermediate
+J321,1.0,283.15,0.0,True,supply,consumer
+J327,1.0,283.15,0.0,True,supply,consumer
+J333,1.0,283.15,0.0,True,supply,consumer
+J336,1.0,283.15,0.0,True,supply,consumer
+J340,1.0,283.15,0.0,True,supply,consumer
+J353,1.0,283.15,0.0,True,supply,consumer
+J354,1.0,283.15,0.0,True,supply,consumer
+J361,1.0,283.15,0.0,True,supply,consumer
+J368,1.0,283.15,0.0,True,supply,consumer
+J370,1.0,283.15,0.0,True,supply,consumer
+J372,1.0,283.15,0.0,True,supply,consumer
+J380,1.0,283.15,0.0,True,supply,consumer
+J390,1.0,283.15,0.0,True,supply,consumer
+J394,1.0,283.15,0.0,True,supply,consumer
+J401,1.0,283.15,0.0,True,supply,consumer
+J405,1.0,283.15,0.0,True,return,consumer
+J407,1.0,283.15,0.0,True,return,consumer
+J408,1.0,283.15,0.0,True,return,producer intermediate
+J409,1.0,283.15,0.0,True,return,consumer
+J412,1.0,283.15,0.0,True,return,consumer
+J416,1.0,283.15,0.0,True,return,consumer
+J422,1.0,283.15,0.0,True,return,consumer
+J431,1.0,283.15,0.0,True,return,consumer
+J441,1.0,283.15,0.0,True,return,consumer
+J443,1.0,283.15,0.0,True,return,consumer
+J451,1.0,283.15,0.0,True,return,consumer
+J457,1.0,283.15,0.0,True,return,consumer
+J462,1.0,283.15,0.0,True,return,consumer
+J469,1.0,283.15,0.0,True,return,consumer
+J475,1.0,283.15,0.0,True,return,consumer
+J481,1.0,283.15,0.0,True,return,consumer
+J483,1.0,283.15,0.0,True,return,consumer
+J491,1.0,283.15,0.0,True,return,consumer
+J493,1.0,283.15,0.0,True,supply,producer GS
+J494,1.0,283.15,0.0,True,return,producer GS
+J495,1.0,283.15,0.0,True,supply,producer RS
+J496,1.0,283.15,0.0,True,return,producer RS
+J497,1.0,283.15,0.0,True,return,producer OIL
+J498,1.0,283.15,0.0,True,supply,producer OIL
+J499,1.0,283.15,0.0,True,return,producer GS intermediate
+J500,1.0,283.15,0.0,True,return,producer RS Intermediate
+J501,1.0,283.15,0.0,True,return,producer OIL Intermediate
+J600,1.0,283.15,0.0,True,junction,consumer intermediate
+J601,1.0,283.15,0.0,True,junction,consumer intermediate
+J602,1.0,283.15,0.0,True,junction,consumer intermediate
+J603,1.0,283.15,0.0,True,junction,consumer intermediate
+J604,1.0,283.15,0.0,True,junction,consumer intermediate
+J605,1.0,283.15,0.0,True,junction,consumer intermediate
+J606,1.0,283.15,0.0,True,junction,consumer intermediate
+J607,1.0,283.15,0.0,True,junction,consumer intermediate
+J608,1.0,283.15,0.0,True,junction,consumer intermediate
+J609,1.0,283.15,0.0,True,junction,consumer intermediate
+J610,1.0,283.15,0.0,True,junction,consumer intermediate
+J611,1.0,283.15,0.0,True,junction,consumer intermediate
+J612,1.0,283.15,0.0,True,junction,consumer intermediate
+J613,1.0,283.15,0.0,True,junction,consumer intermediate
+J614,1.0,283.15,0.0,True,junction,consumer intermediate
+J615,1.0,283.15,0.0,True,junction,consumer intermediate
+J616,1.0,283.15,0.0,True,junction,consumer intermediate
+J617,1.0,283.15,0.0,True,junction,consumer intermediate
+J618,1.0,283.15,0.0,True,junction,consumer intermediate
+J619,1.0,283.15,0.0,True,junction,consumer intermediate
+J620,1.0,283.15,0.0,True,junction,consumer intermediate
+J621,1.0,283.15,0.0,True,junction,consumer intermediate
+J622,1.0,283.15,0.0,True,junction,consumer intermediate
+J623,1.0,283.15,0.0,True,junction,consumer intermediate
+J624,1.0,283.15,0.0,True,junction,consumer intermediate
+J625,1.0,283.15,0.0,True,junction,consumer intermediate
+J626,1.0,283.15,0.0,True,junction,consumer intermediate
+J627,1.0,283.15,0.0,True,junction,consumer intermediate
+J628,1.0,283.15,0.0,True,junction,consumer intermediate
+J629,1.0,283.15,0.0,True,junction,consumer intermediate
+J630,1.0,283.15,0.0,True,junction,consumer intermediate
+J631,1.0,283.15,0.0,True,junction,consumer intermediate
+J632,1.0,283.15,0.0,True,junction,consumer intermediate
+J633,1.0,283.15,0.0,True,junction,consumer intermediate
+J634,1.0,283.15,0.0,True,junction,consumer intermediate
+HZ_Römerstrasse_intermediate,1.0,283.15,0.0,True,junction,producer intermediate

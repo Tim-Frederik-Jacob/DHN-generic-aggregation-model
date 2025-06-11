@@ -1,15 +1,15 @@
 name,from_junction,to_junction,diameter_m,qext_w,loss_coefficient,in_service,type
-Otto-Boll-Strasse_11,600,166,,245.59250040490477,0.0,True,heat_exchanger
+Otto-Boll-Strasse_11,600,166,,28742.40743408338,0.0,True,heat_exchanger
 "intermediate 12,170",601,170,,0.0,0.0,True,heat_exchanger
-Realschule_Egerstrasse_3,602,169,,76400.0,0.0,True,heat_exchanger
-Egerstrasse_1,603,171,,8790.0,0.0,True,heat_exchanger
-Otto-Boll-Strasse_4,604,194,,0.0,0.0,True,heat_exchanger
-Breslauer-Strasse_26,605,239,,0.0,0.0,True,heat_exchanger
-Messeplatz_Bognor-Regis_Breslauer_Strasse,606,262,,25295.417057036855,0.0,True,heat_exchanger
-"intermediate 321,409",607,409,,11973.045098645429,0.0,True,heat_exchanger
-Stettiner-Strasse_12,608,416,,14726.954901354571,0.0,True,heat_exchanger
-Otto-Boll-Strasse_12,609,422,,11193.370936257004,0.0,True,heat_exchanger
-"intermediate 336,412",610,412,,2135.8329429631463,0.0,True,heat_exchanger
-"intermediate 340,431",611,431,,0.0,0.0,True,heat_exchanger
-"intermediate 353,441",612,441,,0.0,0.0,True,heat_exchanger
-"intermediate 354,443",613,443,,22580.85381051786,0.0,True,heat_exchanger
+Realschule_Egerstrasse_3,602,169,,0.0,0.0,True,heat_exchanger
+Egerstrasse_1,603,171,,55562.798630000005,0.0,True,heat_exchanger
+Otto-Boll-Strasse_4,604,194,,13939.911590587248,0.0,True,heat_exchanger
+Breslauer-Strasse_26,605,239,,18789.515093127477,0.0,True,heat_exchanger
+Messeplatz_Bognor-Regis_Breslauer_Strasse,606,262,,590779.6759869192,0.0,True,heat_exchanger
+"intermediate 321,409",607,409,,310199.67946201435,0.0,True,heat_exchanger
+Stettiner-Strasse_12,608,416,,528737.5218379857,0.0,True,heat_exchanger
+Otto-Boll-Strasse_12,609,422,,69605.58546344918,0.0,True,heat_exchanger
+"intermediate 336,412",610,412,,313220.325619081,0.0,True,heat_exchanger
+"intermediate 340,431",611,431,,78417.84030716121,0.0,True,heat_exchanger
+"intermediate 353,441",612,441,,102067.06375812406,0.0,True,heat_exchanger
+"intermediate 354,443",613,443,,52667.36366262225,0.0,True,heat_exchanger
