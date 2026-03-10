@@ -29,7 +29,7 @@ pip install -r requirements.txt
 
 
 ## 2. Overview
-This repository implements the setup, aggregation, and simulation of a Multi-Producer District Heating Network (DHN) using the `pandapipes` and `networkx` Python packages. The code is specifically tailored for the Weil am Rhein network based on measurement data for winter and summer days.
+This repository implements the setup, aggregation, and simulation of a Multi-Producer District Heating Network (DHN) using (mainly) the `pandapipes` and `networkx` Python packages. The code is specifically tailored for the Weil am Rhein network based on measurement data for winter and summer days.
 
 While some node IDs for production units and bi-directional lines are hardcoded, the methodology can theoretically be applied to any radial network setup simulated with pandapipes.
 

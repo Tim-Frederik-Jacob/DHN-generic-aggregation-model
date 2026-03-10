@@ -1,6 +1,6 @@
 """
 This is a small example file how to connect to django and receive consumer from an address. 
-Also have a look in the src/submodules/wops_django/docs/er-model.drawio file to see the database structure
+structure
 """
 import os
 import sys

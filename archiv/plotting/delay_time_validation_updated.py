@@ -159,8 +159,6 @@ os.makedirs(plots_directory, exist_ok=True)
 
 line_styles = ['-', '--', '-.', ':']
 
-import matplotlib.pyplot as plt
-from matplotlib.patches import Patch
 
 for path_key_base in ['A_C1', 'B_C1', 'A_C2', 'B_C2', 'A_C3', 'B_C3']:
     if not path_key_base.startswith('A_'):
@@ -221,15 +219,21 @@ for path_key_base in ['A_C1', 'B_C1', 'A_C2', 'B_C2', 'A_C3', 'B_C3']:
         # Use masked array to connect lines over NaNs
         final_delay_masked = np.ma.masked_invalid(final_delay)
 
-        label_prefix = "Original" if agg_key == "original" else agg_key
+        label_mapping = {
+         'original': 'Originales Netz',
+         'Low': 'Niedrige Tiefe',
+         'Middle': 'Mittlere Tiefe',
+         'Full': 'Max. Tiefe'
+            }
+        label_prefix = label_mapping.get(agg_key, agg_key)
         line_handle, = plt.plot(time_steps_range, final_delay_masked,
-                                label=f'{label_prefix} depth',
+                                label=f'{label_prefix}',
                                 linestyle=line_styles[i % len(line_styles)],
                                 linewidth=1.5)
         line_handles.append(line_handle)
 
     plt.xlabel("t", fontsize=14)
-    plt.ylabel("Total delay time (min)", fontsize=14)
+    plt.ylabel("Gesamte Verweilzeit (min)", fontsize=14)
 
     x_ticks = list(range(0, len(time_steps_range), 20))
     if x_ticks[-1] != len(time_steps_range) - 1:
@@ -267,9 +271,9 @@ for path_key_base in ['A_C1', 'B_C1', 'A_C2', 'B_C2', 'A_C3', 'B_C3']:
     plt.xlim(time_steps_range[0], time_steps_range[-1])
 
     source_patches = [
-        Patch(facecolor=color_from_a_legend, label='From Prod. Side A only'),
-        Patch(facecolor=color_from_b_legend, label='From Prod. Side B only'),
-        Patch(facecolor=color_avg_ab_legend, label='From both Sides A \\& B (avg.)')
+        Patch(facecolor=color_from_a_legend, label='Nur von Produktionsstandort A '),
+        Patch(facecolor=color_from_b_legend, label='Nur von Produktionsstandort B'),
+        Patch(facecolor=color_avg_ab_legend, label='Von beiden Standorten (gemittelt)')
     ]
 
     plot_filename = os.path.join(plots_directory, f"{base_name}_{season}_highlighted_sources_combined.png")

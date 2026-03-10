@@ -71,7 +71,7 @@ plt.figure(figsize=(18, 6))
 # Define the order of stacking
 stack_order = ['Real Schule', 'Gemeinschaftschule', 'HZ_Römerstrasse', 'Oil Boiler']
 colors = ['orange', 'blue', 'red', 'green']
-labels = ['Gas Boiler', 'CHP', 'Biomass', 'Oil Boiler']
+labels = ['Gas Boiler', 'CHP', 'Biomasse Kessel', 'Oil Boiler']
 
 # Initialize the bottom for stacking
 bottom = np.zeros(len(mass_pump_massflow))
@@ -85,13 +85,13 @@ for col, color, label in zip(stack_order, colors, labels):
 # Add pressure pump on top with the same transparency
 top = bottom + massflow['pres_pump']
 if season =='winter':
-    plt.fill_between(massflow.index, bottom, top, label='Pressure Pump (Biomass Plant)', color='purple', alpha=0.3)
+    plt.fill_between(massflow.index, bottom, top, label='Druckpumpe (bei Biomasse Kessel)', color='purple', alpha=0.3)
 if season =='summer':
     plt.fill_between(massflow.index, bottom, top, label='Pressure Pump (CHP Plant)', color='purple', alpha=0.3)
 plt.plot(
     massflow.index,
     top,
-    label='Consumer Total',
+    label='Verbraucher gesamt',
     color='grey',
     linewidth=2.0,
     linestyle='-'
@@ -100,9 +100,9 @@ plt.plot(
 #plt.plot(massflow.index, massflow['producer_sum'], label='Producer Total\nConsumer Total ', color='green', marker='',linewidth=1.5)
 
 # Add a vertical line at timestep 34
-plt.axvline(x=34, color='red', linestyle='--', label='Time step for RLS')
+plt.axvline(x=34, color='red', linestyle='--', label='Zeitschritt für Auslegungspunkt')
 plt.xlabel('t',fontsize=18)
-plt.ylabel('Massflow (kg/s)',fontsize=18)
+plt.ylabel('Massendurchfluss (kg/s)',fontsize=18)
 time_steps_range = np.arange(len( massflow['pres_pump']))
 # X-axis ticks: every 20th timestep = every 5 hours
 # X-axis ticks: every 20th timestep = every 5 hours
@@ -158,10 +158,11 @@ plt.tick_params(axis='x', which='both', direction='in', top=True, bottom=True, l
 plt.xlim(massflow.index[0], massflow.index[-1])
 plt.ylim(bottom=0)
 if season == 'winter':
-   plt.legend(fontsize=14, loc='upper center', bbox_to_anchor=(0.592, 1.0))
+   plt.legend(fontsize=14, loc='upper center', bbox_to_anchor=(0.592, 1.0),ncol=2)
 plt.tick_params(axis='both', labelsize=14) 
 #plt.grid()
 # Define the path to the plots directory
-plots_directory = os.path.join(repo_dir, 'plots', 'simulation_inputs')
+plots_directory = os.path.join(current_dir)
 # Save the figure
+print(repo_dir)
 plt.savefig(os.path.join(plots_directory, f'massflow_plot_original_model_{season}.png')) 

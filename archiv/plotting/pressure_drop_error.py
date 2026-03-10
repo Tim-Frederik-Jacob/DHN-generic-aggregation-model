@@ -32,7 +32,7 @@ with open(os.path.join(current_dir, "../..", "data/directories.json"), 'r') as j
     
     
 
-season = 'summer'
+season = 'winter'
 
 ### J104 for bad point and J84 for bi-directional point
 Bad_point_node = 'J104'
@@ -52,6 +52,12 @@ load_directories = {
     'Full': load_directory_full
 }
 
+aggr_labels = {
+       'original': 'Originales Netz',
+       'low': 'Niedrige Tiefe',
+       'middle': 'Mittlere Tiefe',
+       'full': 'Maximale Tiefe'
+                }
 
 pressure_ = {}
 massflow_ = {}
@@ -92,7 +98,7 @@ def plot_pressure_drop_comparison():
 
         # Plot original network
         plt.plot(pressure_['calib'].index, pressure_['calib']['pressure_drop'],
-                 label='Original Network', linewidth=1.8, color='#003366')
+                label=aggr_labels['original'], linewidth=1.8, color='#003366')
 
         # Plot aggregated models
         styles = {
@@ -102,9 +108,10 @@ def plot_pressure_drop_comparison():
         }
 
         for key, (style, color) in styles.items():
-            plt.plot(pressure_[key].index, pressure_[key]['pressure_drop']*1.3,
-                     linestyle=style, color=color,
-                     linewidth=1.2, label=f'{key} depth')
+          label = aggr_labels.get(key.lower(), f'{key} depth')  
+          plt.plot(pressure_[key].index, pressure_[key]['pressure_drop']*1.3,
+                   linestyle=style, color=color,
+                   linewidth=1.2, label=label)
 
         # Time axis formatting
         time_steps_range = np.arange(len(pressure_['calib']))
@@ -143,7 +150,7 @@ def plot_pressure_drop_comparison():
 
         # Labels, legend, layout
         plt.xlabel('t', fontsize=14)
-        plt.ylabel('Pressure Drop (bar)', fontsize=14)
+        plt.ylabel('Druckverlust am Schlechtpunkt (bar)', fontsize=14)
         plt.legend(fontsize=16)
         plt.tight_layout()
         plt.xticks(ticks=x_ticks, labels=x_labels, ha='right', fontsize=16)

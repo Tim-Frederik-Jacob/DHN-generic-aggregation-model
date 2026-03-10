@@ -74,7 +74,12 @@ def plot_total_heat_loss_per_producer_season(temp_, massflow_, season):
             'massflow_idx': -2
         }
     }
-
+    aggr_labels = {
+       'original': 'Originales Netz',
+       'low': 'Niedrige Tiefe',
+       'middle': 'Mittlere Tiefe',
+       'full': 'Maximale Tiefe'
+                }
     for producer_key, producer_data in producers.items():
         plt.figure(figsize=(18, 6))
 
@@ -102,7 +107,8 @@ def plot_total_heat_loss_per_producer_season(temp_, massflow_, season):
             plt.plot(
                 heat_loss.index,
                 heat_loss,
-                label=f'{aggr_level.capitalize()} depth',
+
+                label=aggr_labels[aggr_level],
                 linewidth=style['linewidth'],
                 linestyle=style['linestyle']
             )
@@ -120,9 +126,9 @@ def plot_total_heat_loss_per_producer_season(temp_, massflow_, season):
         x_labels[-1] = '05.08.22\n23:45' if season == 'summer' else '14.12.22\n23:45'
 
 
-        plt.ylabel('Power output (kW)', fontsize=16)
+        plt.ylabel('Leistung (kW)', fontsize=16)
         plt.xlabel('t', fontsize=16)
-        plt.legend(fontsize=14)
+        plt.legend(fontsize=20)
 
         ax = plt.gca()
         ax.spines['bottom'].set_linewidth(1.2)
@@ -215,7 +221,8 @@ def save_heat_loss_error_table(temp_, season):
         lines.append(row)
 
     # Save to file
-    output_dir = os.path.join(repo_dir, 'plots', 'heat_loss_by_producer')
+    print(repo_dir)
+    output_dir = os.path.join(repo_dir)
     os.makedirs(output_dir, exist_ok=True)
     filename = f"heat_loss_error_table_{season}.txt"
     with open(os.path.join(output_dir, filename), 'w') as f:
