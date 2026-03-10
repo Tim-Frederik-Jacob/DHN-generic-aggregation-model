@@ -1,7 +1,0 @@
-Mean Absolute Heat Loss Error (kW) — Winter
-
-Producer               Low     Middle       Full
-------------------------------------------------
-Oil Boiler          134.46     122.36     103.05
-CHP                  56.80      38.17      37.17
-Gas                   0.00       0.00       0.00

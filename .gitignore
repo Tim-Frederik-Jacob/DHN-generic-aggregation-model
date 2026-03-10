@@ -19,3 +19,17 @@ __pycache__/
 
 # Ignore egg-info folder
 *.egg-info
+
+# Ignoriere alte Simulationen / Archive
+archiv/
+
+# Ignoriere Plots / große Bilddateien
+plots/
+
+# Python Cache
+__pycache__/
+*.pyc
+
+# Lokale Umgebungsdateien
+.env
+.venv

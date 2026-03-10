@@ -1,9 +1,0 @@
-path_input:
-  xyz_path: "data/xyz.csv"
-
-
-path_output:
-  xyz_path: "string"
-
-junctions:
-  xyz:
